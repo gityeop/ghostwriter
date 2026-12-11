@@ -28,6 +28,8 @@ final class FieldContext {
     let role: String
     let verdict: IneligibleReason?
     var label: String?
+    /// Placeholder, title, description and input labels: what an empty web editor may show in its value.
+    var hints: [String] = []
     var windowTitle: String?
     var url: URL?
     var language: String?
@@ -63,8 +65,9 @@ struct FieldReader {
     private static let mailAddressFields: Set<String> = [
         "Mail.toField", "Mail.ccField", "Mail.bccField", "Mail.replyToField",
     ]
+    /// These apps edit code in Monaco; a ProseMirror editor in them is a prompt composer, such as Orca's chat.
     private static let agentComposerClasses: Set<String> = [
-        "aislash-editor-input", "ui-prompt-input-editor__input", "composer-editor",
+        "aislash-editor-input", "ui-prompt-input-editor__input", "composer-editor", "ProseMirror",
     ]
     private static let agentPanelTokens = ["workbench.panel.chat", "windsurf.cascadePanel", "interactive-session"]
     private static let agentPanelDescriptions: Set<String> = ["Codex", "Claude Code"]
@@ -138,9 +141,9 @@ struct FieldReader {
         if terminalSource != nil {
             isCodeEditor = false
         } else if AppCatalog.vsCodeForks.contains(bundleID) {
-            isAgentComposer = !Self.agentComposerClasses.isDisjoint(with: domClasses)
-                || ancestry.domTokens.contains { token in Self.agentPanelTokens.contains { token.contains($0) } }
-                || !Self.agentPanelDescriptions.isDisjoint(with: ancestry.descriptions)
+            isAgentComposer = Self.isAgentComposer(
+                domClasses: domClasses, ancestorTokens: ancestry.domTokens, ancestorDescriptions: ancestry.descriptions
+            )
             isCodeEditor = !isAgentComposer
         }
         if isCodeEditor, rule.codeEditorCompletions != true { return rejected(.codeEditor) }
@@ -149,6 +152,7 @@ struct FieldReader {
         context.terminalSource = terminalSource
         context.terminalReadable = terminalReadable
         context.label = label
+        context.hints = labels
         context.language = AXDecode.nonEmptyString(attributes[AXName.language])
         let window = AXDecode.element(attributes[kAXWindowAttribute]) ?? ancestry.window
         if let window {
@@ -197,6 +201,14 @@ struct FieldReader {
             ?? AXDecode.nonEmptyString(titleAttributes[kAXTitleAttribute])
     }
 
+    static func isAgentComposer(
+        domClasses: [String], ancestorTokens: [String], ancestorDescriptions: Set<String>
+    ) -> Bool {
+        !agentComposerClasses.isDisjoint(with: domClasses)
+            || ancestorTokens.contains { token in agentPanelTokens.contains { token.contains($0) } }
+            || !agentPanelDescriptions.isDisjoint(with: ancestorDescriptions)
+    }
+
     // MARK: Read
 
     func read(_ context: FieldContext, diagnostics: inout ReadDiagnostics) throws(AXFailure) -> ReadResult {
@@ -220,6 +232,7 @@ struct FieldReader {
         }
         guard let text else { return .ineligible(.unreadable) }
         diagnostics.textPath = text.path
+        let showsPlaceholder = Self.showsPlaceholder(text, hints: context.hints)
 
         if let frame, Self.isTooSmall(frame, length: text.totalLength, kind: context.kind, bundleID: app.identity.bundleID) {
             return .ineligible(.tooSmall)
@@ -234,6 +247,8 @@ struct FieldReader {
         let visibleTextEnd = try CaretLocator.visibleTextEnd(
             element, text: text, caret: caret.rect, frame: frame, direction: direction
         )
+        // The placeholder is drawn in a faint colour, not the colour typed text gets.
+        if showsPlaceholder { style.textColor = nil }
         if style.fontName == nil, let size = style.fontSize {
             style.fontName = try matchedFont(context, text: text, size: size, style: style)
         }
@@ -242,7 +257,7 @@ struct FieldReader {
             id: FieldID(pid: app.identity.pid, elementHash: element.cfHash),
             app: app.identity,
             textBefore: text.before,
-            textAfter: text.after,
+            textAfter: showsPlaceholder ? "" : text.after,
             selectedText: text.selected,
             caretRect: caret.rect,
             fieldFrame: frame ?? .zero,
@@ -258,7 +273,7 @@ struct FieldReader {
             composingLength: AXDecode.range(attributes[AXName.markedRange]).map(\.length)
         )
         snapshot.textBeforeIsCut = text.beforeIsCut
-        snapshot.textAfterIsCut = text.afterIsCut
+        snapshot.textAfterIsCut = text.afterIsCut && !showsPlaceholder
         snapshot.wrapsLines = context.role != kAXTextFieldRole && context.role != kAXComboBoxRole
         return .field(snapshot)
     }
@@ -344,6 +359,15 @@ struct FieldReader {
         }
         guard rects.count >= FontMatcher.minSample, let first = rects.first, let last = rects.last else { return nil }
         return (String(tail.suffix(rects.count)), rects.map { $0.minX - first.minX } + [last.maxX - first.minX])
+    }
+
+    /// Chromium puts a placeholder drawn by CSS (`::before { content: attr(data-placeholder) }`, as in Tiptap) into the
+    /// value of an empty editor, followed by the paragraph's line break. The editor states the same text as its
+    /// `aria-placeholder` or `aria-label`. The caret is still read against that text: its first glyph sits at the caret.
+    static func showsPlaceholder(_ text: ExtractedText, hints: [String]) -> Bool {
+        guard text.before.isEmpty, text.selected.isEmpty, !text.afterIsCut else { return false }
+        let shown = text.after.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !shown.isEmpty && hints.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines) == shown }
     }
 
     /// Prompt inputs, such as a code editor's chat, start one line tall and grow as the user writes.
