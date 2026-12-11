@@ -43,6 +43,15 @@ public struct SearchTuning: Sendable, Hashable {
     /// Beam width when text follows the caret; nil keeps the request's width.
     public var midLineBeams: Int? = 4
     public var reusesBeams = true
+    /// Live beams at the end of a line that may share a first word, so the search keeps other openings alive; nil
+    /// leaves it plain.
+    public var firstWordCap: Int?
+    /// Ranks candidates by the pooled weight of their first word at this temperature; nil keeps score order.
+    public var firstWordVote: Double?
+    /// Puts first the best candidate cut to its longest whole-word prefix that candidates holding this share of
+    /// the weight agree on; nil shows it whole.
+    public var consensus: Double?
+    public var consensusTemperature: Double = 1
 
     public init() {}
 }

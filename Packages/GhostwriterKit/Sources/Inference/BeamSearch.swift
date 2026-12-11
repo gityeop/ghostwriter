@@ -246,9 +246,72 @@ final class BeamSearch {
         var result: [Candidate] = []
         for (text, score) in scored where seen.insert(text).inserted {
             result.append(Candidate(text: text, score: score))
-            if result.count == limit { break }
+        }
+        if inline, let temperature = request.tuning.firstWordVote, temperature > 0 {
+            result = Self.votingFirstWords(result, temperature: temperature)
+        }
+        result = Array(result.prefix(limit))
+        if inline, request.textAfter.isEmpty, let share = request.tuning.consensus {
+            result = Self.withConsensus(result, share: share, temperature: max(request.tuning.consensusTemperature, 1e-6))
         }
         return result
+    }
+
+    /// The first word, lowercased and without punctuation around it, as `Choices` in gw-eval reads it.
+    static func firstWordKey(_ text: String) -> String {
+        let trimmed = text.drop { $0.isWhitespace }
+        let word = trimmed.prefix { !$0.isWhitespace }
+        return word.trimmingCharacters(in: .punctuationCharacters.union(.symbols)).lowercased()
+    }
+
+    /// Candidates ordered by the pooled weight of their first word; each keeps its gap to its word's best.
+    static func votingFirstWords(_ candidates: [Candidate], temperature: Double) -> [Candidate] {
+        var best: [String: Double] = [:]
+        for candidate in candidates {
+            let key = firstWordKey(candidate.text)
+            best[key] = max(best[key] ?? -.infinity, candidate.score)
+        }
+        var pooled: [String: Double] = [:]
+        for candidate in candidates {
+            let key = firstWordKey(candidate.text)
+            pooled[key, default: 0] += exp((candidate.score - best[key]!) / temperature)
+        }
+        return candidates.map { candidate in
+            let key = firstWordKey(candidate.text)
+            let mass = best[key]! + temperature * log(pooled[key]!)
+            return Candidate(text: candidate.text, score: mass - (best[key]! - candidate.score))
+        }.sorted { $0.score > $1.score }
+    }
+
+    /// Puts the best candidate's longest whole-word prefix that candidates holding `share` of the weight extend
+    /// in front of it, so one Tab takes the part they agree on.
+    static func withConsensus(_ candidates: [Candidate], share: Double, temperature: Double) -> [Candidate] {
+        guard let top = candidates.first, candidates.count > 1 else { return candidates }
+        let weights = candidates.map { exp(($0.score - top.score) / temperature) }
+        let total = weights.reduce(0, +)
+        func support(_ prefix: Substring) -> Double {
+            var sum = 0.0
+            for (candidate, weight) in zip(candidates, weights) where candidate.text.hasPrefix(prefix) {
+                let rest = candidate.text.dropFirst(prefix.count)
+                if rest.first.map({ $0.isWhitespace }) ?? true { sum += weight }
+            }
+            return sum / total
+        }
+        var cut: String.Index?
+        var seenWord = false
+        for index in top.text.indices {
+            let character = top.text[index]
+            if character.isWhitespace {
+                guard seenWord else { continue }
+                if support(top.text[..<index]) >= share { cut = index } else { break }
+            } else {
+                seenWord = true
+            }
+        }
+        guard let cut else { return candidates }
+        let prefix = String(top.text[..<cut])
+        guard prefix != top.text, support(top.text[...]) < share else { return candidates }
+        return [Candidate(text: prefix, score: top.score)] + candidates
     }
 
     func provisional() -> [Candidate] {
@@ -266,7 +329,28 @@ final class BeamSearch {
 
     private func select(_ candidates: [Beam], parents: [Beam]) throws {
         let ranked = candidates.sorted { score($0.path) > score($1.path) }
-        var next = Array(ranked.prefix(isNarrowed ? 1 : width))
+        let room = isNarrowed ? 1 : width
+        var next: [Beam]
+        if inline, request.textAfter.isEmpty, room > 1, let cap = request.tuning.firstWordCap, cap > 0 {
+            var counts: [[UInt8]: Int] = [:]
+            var skipped: [Beam] = []
+            next = []
+            for beam in ranked where next.count < room {
+                guard let key = firstWordBytes(of: beam) else {
+                    next.append(beam)
+                    continue
+                }
+                if counts[key, default: 0] < cap {
+                    counts[key, default: 0] += 1
+                    next.append(beam)
+                } else {
+                    skipped.append(beam)
+                }
+            }
+            next += skipped.prefix(room - next.count)
+        } else {
+            next = Array(ranked.prefix(room))
+        }
         let parkedSequences = Set(parked.map(\.beam.sequence))
         var claimed = Set<Int32>()
         var copies: [Int] = []
@@ -299,6 +383,15 @@ final class BeamSearch {
         }
         for index in next.indices { next[index].parent = -1 }
         pending = next
+    }
+
+    /// The beam's first word after the typed text, up to a space; nil while it has not covered the typed text.
+    private func firstWordBytes(of beam: Beam) -> [UInt8]? {
+        guard beam.remaining(required).isEmpty else { return nil }
+        let rest = beam.bytes.dropFirst(required.count)
+        let start = rest.firstIndex { $0 != Self.space } ?? rest.endIndex
+        let end = rest[start...].firstIndex { $0 == Self.space || $0 == Self.newline } ?? rest.endIndex
+        return Array(rest[start..<end])
     }
 
     // MARK: Expansion
