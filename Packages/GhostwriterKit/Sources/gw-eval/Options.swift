@@ -74,7 +74,7 @@ struct Options {
                        [--midline-bonus X] [--midline-margin X] [--first-word-cap N] [--first-word-vote T] [--consensus S] [--consensus-temp T] [--midline-tokens N] [--midline-candidates N] [--midline-cut] [--no-echo-guard]
                        [--midline-beams N (0: as --beams)]
                        [--limit N] [--no-warm] [--no-after-section] [--no-screen] [--reverse-screen] [--screen-tokens N] [--total-tokens N] [--before-slack N] [--prompt standard|bare|no-preamble|no-environment]
-                       [--preamble english|korean|none] [--labels english|korean|natural] [--environment full|short|none] [--no-language-line] [--after-next-to-text] [--midline-cloze] [--no-stop-strings] [--mode inline|draft] [--verbose] [--json out.json]
+                       [--preamble english|korean|none] [--labels english|korean|natural] [--environment full|short|none] [--no-language-line] [--midline-language-line] [--after-next-to-text] [--midline-cloze] [--no-stop-strings] [--mode inline|draft] [--verbose] [--json out.json]
                        [--first-shown]   (score the first suggestion streamed, not the final one)
                        [--choices K (1)]     (keep K distinct choices (a different first word each) per suggestion in --json;
                                               with --typing, the choice in place i costs i extra key presses)
@@ -174,6 +174,7 @@ struct Options {
             case "--no-language-line": options.promptStyle.languageLine = false
             case "--after-next-to-text": options.promptStyle.afterNextToText = true
             case "--midline-cloze": options.promptStyle.midLineCloze = true
+            case "--midline-language-line": options.promptStyle.midLineLanguageLine = true
             case "--bench": options.task = .bench
             case "--decode-curve": options.task = .decodeCurve
             case "--first-request": options.task = .firstRequest

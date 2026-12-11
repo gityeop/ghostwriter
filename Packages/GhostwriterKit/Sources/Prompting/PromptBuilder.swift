@@ -52,7 +52,8 @@ public struct PromptBuilder: Sendable {
         case .short: EnvironmentLines.short(for: context, korean: korean)
         case .none: [String]()
         }
-        var volatile = EnvironmentLines.volatile(for: context, language: style.languageLine ? language : nil, timeZone: timeZone)
+        let languageLine = (afterSource.isEmpty ? nil : style.midLineLanguageLine) ?? style.languageLine
+        var volatile = EnvironmentLines.volatile(for: context, language: languageLine ? language : nil, timeZone: timeZone)
         if korean, style.labels != .english, EnvironmentLines.includesDate(context, language: language) {
             volatile = volatile.filter { !$0.hasPrefix("It is ") } + [EnvironmentLines.koreanDateLine(context.now, timeZone: timeZone)]
         }

@@ -39,6 +39,16 @@ import Testing
         #expect(text.hasSuffix(blanks.filled + "회의는 "))
     }
 
+    @Test func midLineLanguageLineOnlyWithTextAfter() {
+        var builder = makeBuilder()
+        builder.style.languageLine = false
+        builder.style.midLineLanguageLine = true
+        let midLine = PromptContext(appName: "Mail", fieldKind: .email, now: sundayAfternoon, textBefore: "다음 주 월요일 오전 회의는 ", textAfter: " 진행될 예정입니다.")
+        let endOfLine = PromptContext(appName: "Mail", fieldKind: .email, now: sundayAfternoon, textBefore: "다음 주 월요일 오전 회의는 ")
+        #expect(builder.build(midLine).text.contains("I am writing in Korean."))
+        #expect(!builder.build(endOfLine).text.contains("I am writing in Korean."))
+    }
+
     @Test func standardStyleKeepsStandardStopStrings() {
         #expect(BuiltPrompt.stopStrings(for: .standard) == BuiltPrompt.stopStrings)
     }

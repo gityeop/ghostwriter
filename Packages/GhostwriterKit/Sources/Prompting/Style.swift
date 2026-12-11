@@ -19,6 +19,8 @@ public struct PromptStyle: Sendable, Hashable {
     public var afterNextToText = false
     /// With text after the caret: show the line with a blank at the caret, then the line again for the model to fill.
     public var midLineCloze = false
+    /// The language line when text follows the caret; nil follows `languageLine`.
+    public var midLineLanguageLine: Bool?
 
     public init() {}
 
