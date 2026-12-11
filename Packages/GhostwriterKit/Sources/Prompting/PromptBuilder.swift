@@ -5,6 +5,9 @@ public struct PromptBuilder: Sendable {
     public var counter: any TokenCounting
     public var budgets: PromptBudgets
     public var includeAfterText = true
+    /// The screen section last before the typed text, after the text after the caret and the date lines, so the
+    /// text nearest the field sits next to what is typed. Eval only; off in the app.
+    public var screenNearTyping = false
     public var timeZone = TimeZone.autoupdatingCurrent
 
     public init(counter: any TokenCounting, budgets: PromptBudgets = PromptBudgets()) {
@@ -67,9 +70,10 @@ public struct PromptBuilder: Sendable {
             text += PromptText.recentWindowLabel(window) + recentSection + "\n\n"
         }
         if !clipboardSection.isEmpty { text += PromptText.clipboardLabel + clipboardSection + "\n\n" }
-        if !screenSection.isEmpty { text += PromptText.screenLabel + screenSection + "\n\n" }
+        if !screenSection.isEmpty, !screenNearTyping { text += PromptText.screenLabel + screenSection + "\n\n" }
         if !after.isEmpty { text += PromptText.afterLabel + after + "\n\n" }
         if !volatile.isEmpty { text += volatile.joined(separator: "\n") + "\n\n" }
+        if !screenSection.isEmpty, screenNearTyping { text += PromptText.screenLabel + screenSection + "\n\n" }
         text += after.isEmpty ? PromptText.typingLabel : PromptText.typingMidLineLabel
         text += before
 

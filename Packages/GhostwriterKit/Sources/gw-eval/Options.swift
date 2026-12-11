@@ -60,6 +60,10 @@ struct Options {
     var staged = false
     /// Window text rendered from rows' Accessibility snapshots (eval/golden), with the app's options.
     var screenOptions = ScreenContextOptions()
+    /// Print each row's rendered window text and stop, without loading a model.
+    var printScreen = false
+    /// The screen section right before the typed text (`PromptBuilder.screenNearTyping`).
+    var screenNearTyping = false
     /// Distinct choices kept per suggestion (`Choices.distinct`); with --typing, a choice after the first costs one
     /// key press per place it is down the list.
     var choices = 1
@@ -72,7 +76,7 @@ struct Options {
                        [--length-penalty X] [--floor X] [--confidence X] [--midline-confidence X] [--early-stop X] [--narrow-after N] [--narrow-stop P]
                        [--midline-bonus X] [--midline-margin X] [--midline-tokens N] [--midline-candidates N] [--no-echo-guard]
                        [--midline-beams N (0: as --beams)]
-                       [--limit N] [--no-warm] [--no-after-section] [--no-screen] [--reverse-screen] [--screen-tokens N] [--total-tokens N] [--before-slack N] [--prompt standard|bare|no-preamble|no-environment] [--no-stop-strings] [--mode inline|draft] [--verbose] [--json out.json]
+                       [--limit N] [--no-warm] [--no-after-section] [--no-screen] [--reverse-screen] [--ctx-order reading|tree|order|screen|mixed] [--ctx-max N] [--ctx-nearest-first] [--ctx-keep-short] [--ctx-pair] [--ctx-tree-slack N] [--ctx-pane N] [--ctx-doc-order] [--ctx-tags] [--screen-chars N] [--print-screen] [--ctx-near-typing] [--screen-tokens N] [--total-tokens N] [--before-slack N] [--prompt standard|bare|no-preamble|no-environment] [--no-stop-strings] [--mode inline|draft] [--verbose] [--json out.json]
                        [--first-shown]   (score the first suggestion streamed, not the final one)
                        [--choices K (1)]     (keep K distinct choices (a different first word each) per suggestion in --json;
                                               with --typing, the choice in place i costs i extra key presses)
@@ -150,6 +154,21 @@ struct Options {
             case "--no-after-section": options.afterSection = false
             case "--no-screen": options.screen = false
             case "--reverse-screen": options.reverseScreen = true
+            case "--ctx-order":
+                let name = try value(flag)
+                guard let order = WindowTextOrder(rawValue: name) else { throw UsageError("--ctx-order takes reading, tree, order, screen or mixed") }
+                options.screenOptions.distance.order = order
+            case "--ctx-max": options.screenOptions.distance.maxElements = try number(flag)
+            case "--ctx-nearest-first": options.screenOptions.distance.nearestLast = false
+            case "--ctx-keep-short": options.screenOptions.distance.keepShort = true
+            case "--ctx-pair": options.screenOptions.distance.pairLabels = true
+            case "--ctx-tree-slack": options.screenOptions.distance.treeSlack = try number(flag)
+            case "--ctx-pane": options.screenOptions.distance.paneSlack = try number(flag)
+            case "--ctx-doc-order": options.screenOptions.distance.documentOrder = true
+            case "--ctx-tags": options.screenOptions.distance.tags = true
+            case "--print-screen": options.printScreen = true
+            case "--ctx-near-typing": options.screenNearTyping = true
+            case "--screen-chars": options.screenOptions.maxCharacters = try number(flag)
             case "--screen-tokens": options.budgets.screen = try number(flag)
             case "--total-tokens": options.budgets.total = try number(flag)
             case "--before-slack": options.budgets.beforeSlack = try number(flag)

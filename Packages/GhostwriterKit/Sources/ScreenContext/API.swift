@@ -9,6 +9,8 @@ public struct ScreenContextOptions: Sendable, Hashable {
     public var maxCharacters: Int = 2400
     public var ocrBelowAXCharacters: Int = 200
     public var language: String?
+    /// Picks and orders window text by distance from the field; eval only, `.reading` in the app.
+    public var distance = DistanceTextOptions()
 
     public init() {}
 }

@@ -116,6 +116,7 @@ struct Harness {
         guard let tokenizer = engine.tokenizer else { throw InferenceError.notLoaded }
         var builder = PromptBuilder(counter: tokenizer, budgets: options.budgets)
         builder.includeAfterText = options.afterSection
+        builder.screenNearTyping = options.screenNearTyping
         return Harness(engine: engine, builder: builder, options: options, personalization: try options.personalization())
     }
 
@@ -136,11 +137,14 @@ struct Harness {
         )
     }
 
-    func rowScreen(_ row: Row) -> String? {
+    func rowScreen(_ row: Row) -> String? { Self.screen(row, options) }
+
+    static func screen(_ row: Row, _ options: Options) -> String? {
         if let ax = row.ax {
             return renderWindowText(
-                ax.elements.map { (text: $0.text, frame: rect($0.frame)) },
-                fieldText: row.before + (row.after ?? ""), titles: [row.title, row.app].compactMap { $0 },
+                ax.elements.map { WindowElement(text: $0.text, frame: rect($0.frame), path: $0.path) },
+                fieldPath: ax.fieldPath, fieldText: row.before + (row.after ?? ""),
+                titles: [row.title, row.app].compactMap { $0 },
                 caret: rect(ax.caret), field: rect(ax.field), options: options.screenOptions
             )
         }
@@ -181,6 +185,13 @@ final class BeforeAnchors: Sendable {
 
 func evaluate(_ options: Options, set: URL) async throws {
     let rows = try loadRows(from: set, limit: options.limit)
+    if options.printScreen {
+        for row in rows {
+            print("== \(row.id)")
+            print(Harness.screen(row, options) ?? "(none)")
+        }
+        return
+    }
     let harness = try await Harness.load(options)
 
     print("id     kind      cold   warm  next bad  completion -> truth")
