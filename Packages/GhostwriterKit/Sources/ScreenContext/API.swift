@@ -13,6 +13,18 @@ public struct ScreenContextOptions: Sendable, Hashable {
     public init() {}
 }
 
+/// The window text the app would put in the prompt for these pieces of text, given as text and frame in global
+/// screen coordinates: for gw-eval, which replays Accessibility snapshots instead of reading a live window.
+public func renderWindowText(
+    _ elements: [(text: String, frame: CGRect)], fieldText: String, titles: [String], caret: CGRect, field: CGRect,
+    options: ScreenContextOptions = ScreenContextOptions()
+) -> String? {
+    ScreenText.render(
+        elements.map { TextChunk(text: $0.text, frame: $0.frame) }, fieldText: fieldText, titles: titles,
+        caret: caret, field: field, maxCharacters: options.maxCharacters
+    )
+}
+
 public actor ScreenContextProvider {
     static let freshness: Duration = .seconds(5)
     static let entryLifetime: Duration = .seconds(60)

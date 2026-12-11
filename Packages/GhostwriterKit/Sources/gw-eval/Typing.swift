@@ -76,6 +76,7 @@ struct TypingResult: Encodable {
     var words: [Int] = []
     var acceptedWords: [Int] = []
     var acceptedInFull: [Bool] = []
+    var choicePicks = 0
 }
 
 /// Each row starts with the cache holding the prompt from one keystroke earlier, as when typing without pause.
@@ -135,13 +136,19 @@ func simulateTyping(_ options: Options, set: URL) async throws {
             }
             let remaining = String(target[typed...])
             var accepted: String?
-            if let best = suggestion.first {
-                let chunk = WordSplitter.nextChunk(of: best, includeTrailingSpace: false, includeTrailingPunctuation: true)
-                accepted = remaining.hasPrefix(best) ? best : !chunk.isEmpty && remaining.hasPrefix(chunk) ? chunk : nil
+            var picked = 0
+            for (place, choice) in choiceList(suggestion, limit: options.choices).enumerated() {
+                let chunk = WordSplitter.nextChunk(of: choice, includeTrailingSpace: false, includeTrailingPunctuation: true)
+                accepted = remaining.hasPrefix(choice) ? choice : !chunk.isEmpty && remaining.hasPrefix(chunk) ? chunk : nil
+                if accepted != nil {
+                    picked = place
+                    break
+                }
             }
             if let accepted {
                 let shown = result.accepted.count - 1
-                result.keystrokes += 1
+                result.keystrokes += 1 + picked
+                result.choicePicks += picked > 0 ? 1 : 0
                 typed += accepted.count
                 result.acceptedWords[shown] += Metrics.units(accepted).count
                 if accepted == suggestion.first { result.acceptedInFull[shown] = true }
@@ -226,6 +233,13 @@ private func firstWordAgreement(_ candidates: [Candidate]) -> Double {
     let weights = options.map { exp($0.score - best.score) }
     let agreeing = zip(options, weights).filter { firstWord($0.0.text) == head }.map(\.1).reduce(0, +)
     return agreeing / weights.reduce(0, +)
+}
+
+/// The first `limit` distinct choices among suggestions ranked best first (`Choices.distinct`).
+func choiceList(_ suggestions: [String], limit: Int) -> [String] {
+    guard limit > 1 else { return Array(suggestions.prefix(1)) }
+    let ranked = suggestions.enumerated().map { Candidate(text: $0.element, score: -Double($0.offset)) }
+    return Choices.distinct(ranked, limit: limit).map(\.text)
 }
 
 func folded(_ text: String) -> String {

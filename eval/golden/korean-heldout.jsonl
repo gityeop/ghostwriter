@@ -1,0 +1,103 @@
+{"id": "k001", "app": "카카오톡", "kind": "chat", "before": "오늘 저녁에 뭐 먹을래? 나는 ", "truth": "떡볶이 먹고 싶은데 너는 어때"}
+{"id": "k002", "app": "카카오톡", "kind": "chat", "before": "나 지금 출발했어 한 ", "truth": "20분 정도 걸릴 것 같아"}
+{"id": "k003", "app": "카카오톡", "kind": "chat", "before": "엄마 나 오늘 ", "truth": "늦게 들어갈 것 같아요 저녁 먼저 드세요"}
+{"id": "k004", "app": "카카오톡", "kind": "chat", "before": "ㅋㅋㅋ 진짜 ", "truth": "웃기다 어디서 그런 걸 찾았어"}
+{"id": "k005", "app": "카카오톡", "kind": "chat", "before": "내일 몇 시에 ", "truth": "만날까? 나는 2시 이후면 다 괜찮아"}
+{"id": "k006", "app": "카카오톡", "kind": "chat", "before": "생일 축하해! 올해도 ", "truth": "건강하고 하는 일 다 잘 되길 바랄게"}
+{"id": "k007", "app": "카카오톡", "kind": "chat", "before": "미안 방금 회의 중이라 ", "truth": "전화 못 받았어 무슨 일이야?"}
+{"id": "k008", "app": "카카오톡", "kind": "chat", "before": "주말에 시간 되면 ", "truth": "같이 영화 보러 갈래?"}
+{"id": "k009", "app": "카카오톡", "kind": "chat", "before": "도착하면 ", "truth": "연락해 줘"}
+{"id": "k010", "app": "카카오톡", "kind": "chat", "before": "고마워 덕분에 ", "truth": "잘 해결됐어 다음에 밥 한번 살게"}
+{"id": "k011", "app": "카카오톡", "kind": "chat", "before": "오늘 너무 피곤해서 ", "truth": "일찍 자야겠다"}
+{"id": "k012", "app": "카카오톡", "kind": "chat", "before": "우리 다음 주 여행 ", "truth": "숙소는 예약했어?"}
+{"id": "k013", "app": "카카오톡", "kind": "chat", "before": "혹시 그 책 다 읽었으면 ", "truth": "나 좀 빌려줄 수 있어?"}
+{"id": "k014", "app": "카카오톡", "kind": "chat", "before": "비 온대 우산 ", "truth": "챙겨 가"}
+{"id": "k015", "app": "카카오톡", "kind": "chat", "before": "점심 맛있게 ", "truth": "먹어"}
+{"id": "k016", "app": "카카오톡", "kind": "chat", "before": "아 맞다 아까 말한 ", "truth": "그 카페 이름이 뭐였지?"}
+{"id": "k017", "app": "카카오톡", "kind": "chat", "before": "괜찮아 신경 쓰지 ", "truth": "마 나도 늦었어"}
+{"id": "k018", "app": "카카오톡", "kind": "chat", "before": "지금 집 앞 편의점인데 ", "truth": "뭐 필요한 거 있어?"}
+{"id": "k019", "app": "카카오톡", "kind": "chat", "before": "축하해!! 드디어 ", "truth": "합격했구나 고생 많았어"}
+{"id": "k020", "app": "카카오톡", "kind": "chat", "before": "나 이번 달에 돈을 너무 많이 ", "truth": "써서 좀 아껴야 할 것 같아"}
+{"id": "k021", "app": "카카오톡", "kind": "chat", "before": "사진 잘 ", "truth": "받았어 너무 예쁘게 나왔다"}
+{"id": "k022", "app": "카카오톡", "kind": "chat", "before": "그럼 그때 ", "truth": "보자"}
+{"id": "k023", "app": "카카오톡", "kind": "chat", "before": "몸은 좀 ", "truth": "괜찮아? 병원은 가 봤어?"}
+{"id": "k024", "app": "카카오톡", "kind": "chat", "before": "오늘 날씨 진짜 ", "truth": "좋다 산책하기 딱 좋은 날이야"}
+{"id": "k025", "app": "카카오톡", "kind": "chat", "before": "이번 주 금요일에 ", "truth": "회식 있대서 못 갈 것 같아"}
+{"id": "k026", "app": "문자", "kind": "chat", "before": "안녕하세요 택배 기사님 ", "truth": "문 앞에 놓아 주시면 감사하겠습니다"}
+{"id": "k027", "app": "문자", "kind": "chat", "before": "네 알겠습니다 ", "truth": "확인 후 다시 연락드리겠습니다"}
+{"id": "k028", "app": "문자", "kind": "chat", "before": "선생님 안녕하세요 아이가 오늘 열이 나서 ", "truth": "학교에 못 갈 것 같습니다"}
+{"id": "k029", "app": "문자", "kind": "chat", "before": "예약 확인 ", "truth": "부탁드립니다"}
+{"id": "k030", "app": "문자", "kind": "chat", "before": "늦어서 죄송합니다 지금 ", "truth": "가는 중이에요"}
+{"id": "k031", "app": "메일", "kind": "email", "before": "안녕하세요, 김민수 팀장님. ", "truth": "지난주에 말씀드린 자료를 첨부해 드립니다."}
+{"id": "k032", "app": "메일", "kind": "email", "before": "안녕하세요. 문의하신 내용에 대해 ", "truth": "답변 드립니다."}
+{"id": "k033", "app": "메일", "kind": "email", "before": "검토해 주셔서 ", "truth": "감사합니다. 말씀하신 부분은 수정해서 다시 보내 드리겠습니다."}
+{"id": "k034", "app": "메일", "kind": "email", "before": "회의 일정을 ", "truth": "다음 주 화요일 오후 3시로 변경하고자 합니다."}
+{"id": "k035", "app": "메일", "kind": "email", "before": "첨부 파일을 확인하시고 ", "truth": "의견 주시면 감사하겠습니다."}
+{"id": "k036", "app": "메일", "kind": "email", "before": "바쁘신 와중에 ", "truth": "시간 내 주셔서 감사합니다."}
+{"id": "k037", "app": "메일", "kind": "email", "before": "혹시 일정이 어려우시면 ", "truth": "편하신 시간을 알려 주세요."}
+{"id": "k038", "app": "메일", "kind": "email", "before": "늦게 회신드려 ", "truth": "죄송합니다."}
+{"id": "k039", "app": "메일", "kind": "email", "before": "감사합니다. ", "truth": "좋은 하루 보내세요."}
+{"id": "k040", "app": "메일", "kind": "email", "before": "아래 내용을 ", "truth": "참고 부탁드립니다."}
+{"id": "k041", "app": "메일", "kind": "email", "before": "요청하신 견적서를 ", "truth": "보내 드립니다."}
+{"id": "k042", "app": "메일", "kind": "email", "before": "추가로 궁금하신 점이 있으시면 ", "truth": "언제든지 연락 주세요."}
+{"id": "k043", "app": "메일", "kind": "email", "before": "지원해 주셔서 감사합니다. 서류 전형 결과는 ", "truth": "다음 주 중으로 안내해 드릴 예정입니다."}
+{"id": "k044", "app": "메일", "kind": "email", "before": "안녕하세요, 지난번 미팅에서 ", "truth": "논의한 내용을 정리해서 공유드립니다."}
+{"id": "k045", "app": "메일", "kind": "email", "before": "해당 건은 내부 ", "truth": "검토 후 다시 말씀드리겠습니다."}
+{"id": "k046", "app": "슬랙", "kind": "chat", "before": "확인했습니다! 오늘 중으로 ", "truth": "반영해 둘게요"}
+{"id": "k047", "app": "슬랙", "kind": "chat", "before": "혹시 지금 잠깐 ", "truth": "통화 가능하실까요?"}
+{"id": "k048", "app": "슬랙", "kind": "chat", "before": "PR 올렸습니다 리뷰 ", "truth": "부탁드려요"}
+{"id": "k049", "app": "슬랙", "kind": "chat", "before": "배포는 ", "truth": "내일 오전에 진행하겠습니다"}
+{"id": "k050", "app": "슬랙", "kind": "chat", "before": "이 부분은 제가 ", "truth": "맡아서 처리할게요"}
+{"id": "k051", "app": "슬랙", "kind": "chat", "before": "오늘 오후 반차라서 ", "truth": "급한 건 미리 말씀해 주세요"}
+{"id": "k052", "app": "슬랙", "kind": "chat", "before": "어제 말씀하신 버그는 ", "truth": "원인을 찾아서 수정했습니다"}
+{"id": "k053", "app": "슬랙", "kind": "chat", "before": "회의록 ", "truth": "공유드립니다"}
+{"id": "k054", "app": "슬랙", "kind": "chat", "before": "좋은 의견 ", "truth": "감사합니다 반영해 볼게요"}
+{"id": "k055", "app": "슬랙", "kind": "chat", "before": "다음 스프린트에서 ", "truth": "우선순위 다시 정해 보면 좋을 것 같아요"}
+{"id": "k056", "app": "메모", "kind": "note", "before": "장보기: 우유, 계란, ", "truth": "두부, 양파"}
+{"id": "k057", "app": "메모", "kind": "note", "before": "오늘 할 일 1. 은행 가기 2. ", "truth": "세탁소 들르기"}
+{"id": "k058", "app": "메모", "kind": "note", "before": "이번 주 목표는 ", "truth": "매일 30분씩 운동하기"}
+{"id": "k059", "app": "메모", "kind": "note", "before": "회의 메모: 다음 분기 ", "truth": "매출 목표를 다시 정하기로 함"}
+{"id": "k060", "app": "메모", "kind": "note", "before": "아이디어: 사용자가 ", "truth": "자주 쓰는 문장을 저장해서 바로 넣을 수 있게"}
+{"id": "k061", "app": "메모", "kind": "note", "before": "읽을 책 목록 ", "truth": "정리하기"}
+{"id": "k062", "app": "메모", "kind": "note", "before": "오늘은 아침 일찍 일어나서 ", "truth": "공원을 한 바퀴 뛰었다"}
+{"id": "k063", "app": "메모", "kind": "note", "before": "여행 준비물: 여권, 충전기, ", "truth": "상비약, 세면도구"}
+{"id": "k064", "app": "일기", "kind": "note", "before": "오늘은 하루 종일 ", "truth": "비가 와서 집에만 있었다"}
+{"id": "k065", "app": "일기", "kind": "note", "before": "요즘 들어 부쩍 ", "truth": "잠이 늘었다"}
+{"id": "k066", "app": "일기", "kind": "note", "before": "오랜만에 친구를 만나서 ", "truth": "이야기를 많이 나눴다"}
+{"id": "k067", "app": "일기", "kind": "note", "before": "내일부터는 ", "truth": "좀 더 부지런하게 살아야겠다"}
+{"id": "k068", "app": "문서", "kind": "document", "before": "본 보고서는 ", "truth": "2026년 하반기 사업 성과를 정리한 것이다."}
+{"id": "k069", "app": "문서", "kind": "document", "before": "이 기능의 목적은 ", "truth": "사용자가 한영 전환 없이 자연스럽게 입력하도록 돕는 것이다."}
+{"id": "k070", "app": "문서", "kind": "document", "before": "결론적으로, ", "truth": "이번 실험에서는 기존 방식보다 정확도가 높게 나타났다."}
+{"id": "k071", "app": "문서", "kind": "document", "before": "첫째, ", "truth": "비용을 줄일 수 있다. 둘째, 속도가 빨라진다."}
+{"id": "k072", "app": "문서", "kind": "document", "before": "따라서 우리는 ", "truth": "다음 단계로 사용자 테스트를 진행할 계획이다."}
+{"id": "k073", "app": "문서", "kind": "document", "before": "대한민국의 수도는 ", "truth": "서울이다."}
+{"id": "k074", "app": "문서", "kind": "document", "before": "이번 업데이트에서는 ", "truth": "몇 가지 버그를 수정하고 성능을 개선했습니다."}
+{"id": "k075", "app": "문서", "kind": "document", "before": "자세한 내용은 ", "truth": "아래 표를 참고하시기 바랍니다."}
+{"id": "k076", "app": "문서", "kind": "document", "before": "설치 방법은 ", "truth": "다음과 같습니다."}
+{"id": "k077", "app": "문서", "kind": "document", "before": "개인정보는 ", "truth": "이 기기 밖으로 전송되지 않습니다."}
+{"id": "k078", "app": "SNS", "kind": "social", "before": "오늘 다녀온 카페 ", "truth": "분위기 너무 좋았다"}
+{"id": "k079", "app": "SNS", "kind": "social", "before": "드디어 ", "truth": "주말이다"}
+{"id": "k080", "app": "SNS", "kind": "social", "before": "새해 복 많이 ", "truth": "받으세요"}
+{"id": "k081", "app": "SNS", "kind": "social", "before": "올해 목표는 ", "truth": "꾸준히 기록하는 것"}
+{"id": "k082", "app": "SNS", "kind": "social", "before": "맛집 추천 ", "truth": "부탁드려요"}
+{"id": "k083", "app": "검색", "kind": "search", "before": "서울 근처 ", "truth": "당일치기 여행지 추천"}
+{"id": "k084", "app": "검색", "kind": "search", "before": "맥북 배터리 ", "truth": "오래 쓰는 방법"}
+{"id": "k085", "app": "검색", "kind": "search", "before": "김치찌개 ", "truth": "맛있게 끓이는 법"}
+{"id": "k086", "app": "리뷰", "kind": "review", "before": "배송도 빠르고 ", "truth": "포장도 꼼꼼해서 좋았어요"}
+{"id": "k087", "app": "리뷰", "kind": "review", "before": "가격 대비 ", "truth": "만족스럽습니다"}
+{"id": "k088", "app": "리뷰", "kind": "review", "before": "사이즈가 생각보다 ", "truth": "조금 작아요"}
+{"id": "k089", "app": "리뷰", "kind": "review", "before": "직원분들이 ", "truth": "친절하셔서 기분 좋게 식사하고 왔습니다"}
+{"id": "k090", "app": "리뷰", "kind": "review", "before": "재구매 ", "truth": "의사 있어요"}
+{"id": "k091", "app": "당근", "kind": "chat", "before": "안녕하세요 혹시 ", "truth": "아직 판매 중인가요?"}
+{"id": "k092", "app": "당근", "kind": "chat", "before": "네 가능합니다 ", "truth": "몇 시쯤 오실 수 있으세요?"}
+{"id": "k093", "app": "당근", "kind": "chat", "before": "가격 조정 ", "truth": "가능할까요?"}
+{"id": "k094", "app": "코딩", "kind": "prompt", "before": "이 함수에서 에러가 나는데 ", "truth": "원인을 찾아서 고쳐 줘"}
+{"id": "k095", "app": "코딩", "kind": "prompt", "before": "README에 설치 방법을 ", "truth": "추가해 줘"}
+{"id": "k096", "app": "코딩", "kind": "prompt", "before": "테스트 코드를 ", "truth": "작성해 줘"}
+{"id": "k097", "app": "코딩", "kind": "prompt", "before": "이 코드를 좀 더 ", "truth": "읽기 쉽게 리팩터링해 줘"}
+{"id": "k098", "app": "코딩", "kind": "prompt", "before": "로그인 버튼을 누르면 ", "truth": "화면이 멈추는 문제가 있어"}
+{"id": "k099", "app": "코딩", "kind": "prompt", "before": "빌드가 실패하는데 ", "truth": "로그 보고 이유를 알려 줘"}
+{"id": "k100", "app": "코딩", "kind": "prompt", "before": "변경 사항을 커밋하고 ", "truth": "PR 올려 줘"}
+{"id": "k101", "app": "AI", "kind": "prompt", "before": "다음 문장을 ", "truth": "영어로 번역해 줘"}
+{"id": "k102", "app": "AI", "kind": "prompt", "before": "이 글을 세 줄로 ", "truth": "요약해 줘"}
+{"id": "k103", "app": "AI", "kind": "prompt", "before": "면접에서 자주 나오는 ", "truth": "질문 알려 줘"}
