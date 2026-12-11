@@ -69,7 +69,7 @@ struct Options {
 
     static let usage = """
         usage: gw-eval --set <jsonl> [--model <gguf>] [--variant <name>] [--beams N] [--top-k N] [--max-words N (inline: medium length, draft: 80)]
-                       [--length-penalty X] [--floor X] [--confidence X] [--midline-confidence X] [--early-stop X] [--narrow-after N] [--narrow-stop P]
+                       [--length-penalty X] [--floor X] [--confidence X] [--midline-confidence X] [--early-stop X] [--confidence-cut P] [--narrow-after N] [--narrow-stop P]
                        [--midline-bonus X] [--midline-margin X] [--midline-tokens N] [--midline-candidates N] [--no-echo-guard]
                        [--midline-beams N (0: as --beams)]
                        [--limit N] [--no-warm] [--no-after-section] [--no-screen] [--reverse-screen] [--screen-tokens N] [--total-tokens N] [--before-slack N] [--prompt standard|bare|no-preamble|no-environment] [--no-stop-strings] [--mode inline|draft] [--verbose] [--json out.json]
@@ -247,6 +247,9 @@ struct Options {
             case "--narrow-stop":
                 let x: Double = try number(flag)
                 overrides.append { $0.narrowedStopProbability = x }
+            case "--confidence-cut":
+                let x: Double = try number(flag)
+                overrides.append { $0.confidenceCut = x }
             case "--early-stop":
                 let x: Double = try number(flag)
                 overrides.append { $0.earlyStopMargin = x < 0 ? nil : x }

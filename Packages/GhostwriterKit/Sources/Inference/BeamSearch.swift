@@ -241,7 +241,8 @@ final class BeamSearch {
 
     func ranked() -> [Candidate] {
         let limit = min(max(request.tuning.maxCandidates, 1), session.maxBeams - 1)
-        let scored = finished.compactMap { entry in text(of: entry).map { ($0, score(entry.path)) } }.sorted { $0.1 > $1.1 }
+        let scored = finished.compactMap { entry in text(of: entry).map { (shown($0, path: entry.path), score(entry.path)) } }
+            .sorted { $0.1 > $1.1 }
         var seen = Set<String>()
         var result: [Candidate] = []
         for (text, score) in scored where seen.insert(text).inserted {
@@ -252,14 +253,49 @@ final class BeamSearch {
     }
 
     func provisional() -> [Candidate] {
-        var scored = finished.compactMap { entry in text(of: entry).map { ($0, score(entry.path)) } }
+        var scored = finished.compactMap { entry in text(of: entry).map { (shown($0, path: entry.path), score(entry.path)) } }
         for beam in pending {
             let text = TextRules.trimmingTrailingWhitespace(TextRules.trimmingPartialWord(text(of: beam)))
-            if TextRules.hasWordCharacter(text) { scored.append((text, score(beam.path))) }
+            if TextRules.hasWordCharacter(text) { scored.append((shown(text, path: beam.path), score(beam.path))) }
         }
         let limit = min(max(request.tuning.maxCandidates, 1), session.maxBeams - 1)
         var seen = Set<String>()
         return scored.sorted { $0.1 > $1.1 }.filter { seen.insert($0.0).inserted }.prefix(limit).map { Candidate(text: $0.0, score: $0.1) }
+    }
+
+    /// `text` as shown: with `confidenceCut` at the end of a line, cut after the last whole word whose running
+    /// probability stays at or above it.
+    private func shown(_ text: String, path: ScoredPath) -> String {
+        guard inline, request.textAfter.isEmpty, let threshold = request.tuning.confidenceCut else { return text }
+        return Self.confidenceCut(text, path: path, base: required.count, threshold: threshold)
+    }
+
+    /// Cuts `text` (the bytes after `base` in `path`'s coordinates) after its last whole word whose running
+    /// probability, over the tokens that start before the word's end, is at least `threshold`. Keeps the first word.
+    static func confidenceCut(_ text: String, path: ScoredPath, base: Int, threshold: Double) -> String {
+        let bytes = Array(text.utf8)
+        func isSpace(_ byte: UInt8) -> Bool { byte == space || byte == newline || byte == 0x09 }
+        var tokens: [(start: Int, logprob: Double)] = []
+        var start = 0
+        for (end, logprob) in zip(path.ends, path.logprobs) {
+            if end > base { tokens.append((start - base, logprob)) }
+            start = end
+        }
+        let wordEnds = (1..<max(bytes.count, 1)).filter { isSpace(bytes[$0]) && !isSpace(bytes[$0 - 1]) } + [bytes.count]
+        let floor = log(threshold)
+        var keep = wordEnds[0]
+        var index = 0
+        var running = 0.0
+        for end in wordEnds {
+            while index < tokens.count, tokens[index].start < end {
+                running += tokens[index].logprob
+                index += 1
+            }
+            guard running >= floor else { break }
+            keep = end
+        }
+        guard keep < bytes.count else { return text }
+        return TextRules.trimmingTrailingWhitespace(String(decoding: bytes[..<keep], as: UTF8.self))
     }
 
     // MARK: Selection

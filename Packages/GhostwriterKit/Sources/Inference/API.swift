@@ -43,6 +43,9 @@ public struct SearchTuning: Sendable, Hashable {
     /// Beam width when text follows the caret; nil keeps the request's width.
     public var midLineBeams: Int? = 4
     public var reusesBeams = true
+    /// At the end of a line, cut each candidate after its last whole word whose running probability (over the new
+    /// tokens) stays at or above this; the first word always stays. nil shows candidates whole.
+    public var confidenceCut: Double?
 
     public init() {}
 }
