@@ -116,6 +116,7 @@ struct Harness {
         guard let tokenizer = engine.tokenizer else { throw InferenceError.notLoaded }
         var builder = PromptBuilder(counter: tokenizer, budgets: options.budgets)
         builder.includeAfterText = options.afterSection
+        builder.style = options.promptStyle
         return Harness(engine: engine, builder: builder, options: options, personalization: try options.personalization())
     }
 
@@ -132,7 +133,7 @@ struct Harness {
         return CompletionRequest(
             prompt: prompt, partialWord: built.partialWord, textAfter: String(after.prefix { !$0.isNewline }),
             maxWords: options.maxWords, mode: options.draft ? .draft : .inline, beams: options.beams, topK: options.topK,
-            bias: try personalization?.bias(language: built.language), tuning: options.tuning, stopStrings: options.stopStrings ? BuiltPrompt.stopStrings : []
+            bias: try personalization?.bias(language: built.language), tuning: options.tuning, stopStrings: options.stopStrings ? BuiltPrompt.stopStrings(for: options.promptStyle) : []
         )
     }
 
@@ -238,6 +239,7 @@ func evaluate(_ options: Options, set: URL) async throws {
         if options.verbose {
             for alternative in result.alternatives { print(String(repeating: " ", count: 40), "alt:", clip(alternative, 60)) }
             if let screen = harness.rowScreen(row) { print(String(repeating: " ", count: 40), "screen:", clip(screen, 200)) }
+            if ProcessInfo.processInfo.environment["GW_DUMP_PROMPT"] != nil { print("<<<PROMPT\n\(coldRequest.prompt)\nPROMPT>>> partial: \(coldRequest.partialWord)") }
             print(String(repeating: " ", count: 40), "prompt tail:", clip(String(coldRequest.prompt.suffix(80)), 80), "| partial:", coldRequest.partialWord)
             if options.draft { print(String(repeating: " ", count: 40), "partial updates:", streamed.count) }
         }

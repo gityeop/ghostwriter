@@ -34,7 +34,7 @@ extension Session {
 
     func midLinePlan(_ candidates: [Candidate], required: [UInt8], textAfter: String, tuning: SearchTuning) -> MidLinePlan? {
         guard !vocabulary.tokenize(textAfter, addSpecial: false).isEmpty else { return nil }
-        let candidates = candidates
+        let candidates = (tuning.midLineCutAtAfter ? TextRules.cutAtAfter(candidates, textAfter: textAfter) : candidates)
             .filter { !TextRules.clashes(insertion: $0.text, before: textAfter) }
             .prefix(max(tuning.midLineCandidates, 1))
             .map { Candidate(text: TextRules.insertion($0.text, before: textAfter), score: $0.score) }

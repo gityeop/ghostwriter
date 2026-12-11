@@ -202,6 +202,24 @@ enum TextRules {
         return false
     }
 
+    /// Candidates cut where they reach the start of `textAfter`: its first word, or its first two when the first
+    /// is a single character (a Korean particle such as 에). Empty and repeated cuts are dropped.
+    static func cutAtAfter(_ candidates: [Candidate], textAfter: String) -> [Candidate] {
+        let afterWords = textAfter.split(whereSeparator: \.isWhitespace)
+        guard let first = afterWords.first else { return candidates }
+        let key = first.count < 2 && afterWords.count > 1 ? first + " " + afterWords[1] : String(first)
+        var seen = Set<String>()
+        return candidates.compactMap { candidate in
+            var text = candidate.text
+            if let range = text.range(of: key) {
+                text = String(text[..<range.lowerBound])
+                if textAfter.first?.isWhitespace == true { text = trimmingTrailingWhitespace(text) }
+            }
+            guard !trimmingTrailingWhitespace(text).isEmpty, seen.insert(text).inserted else { return nil }
+            return Candidate(text: text, score: candidate.score)
+        }
+    }
+
     static func insertion(_ text: String, before after: String) -> String {
         guard let next = after.first, isWordCharacter(next), !isCJK(next),
               let last = text.last, !last.isWhitespace, !isCJK(last)

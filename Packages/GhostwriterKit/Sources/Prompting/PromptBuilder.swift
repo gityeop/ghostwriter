@@ -6,6 +6,7 @@ public struct PromptBuilder: Sendable {
     public var budgets: PromptBudgets
     public var includeAfterText = true
     public var timeZone = TimeZone.autoupdatingCurrent
+    public var style = PromptStyle.standard
 
     public init(counter: any TokenCounting, budgets: PromptBudgets = PromptBudgets()) {
         self.counter = counter
@@ -44,8 +45,17 @@ public struct PromptBuilder: Sendable {
         )
 
         let instructions = fitter.fit(Self.trimmed(context.instructions ?? "")[...], budget: budgets.instructions, keep: .start)
-        let environment = EnvironmentLines.make(for: context)
-        let volatile = EnvironmentLines.volatile(for: context, language: language, timeZone: timeZone)
+        let korean = PromptStyle.isKorean(language: language, text: context.textBefore)
+        let wording = style.wording(korean: korean)
+        let environment = switch style.environment {
+        case .full: EnvironmentLines.make(for: context)
+        case .short: EnvironmentLines.short(for: context, korean: korean)
+        case .none: [String]()
+        }
+        var volatile = EnvironmentLines.volatile(for: context, language: style.languageLine ? language : nil, timeZone: timeZone)
+        if korean, style.labels != .english, EnvironmentLines.includesDate(context, language: language) {
+            volatile = volatile.filter { !$0.hasPrefix("It is ") } + [EnvironmentLines.koreanDateLine(context.now, timeZone: timeZone)]
+        }
         let pickedExamples = Self.pack(examples, tokens: exampleTokens, separatorTokens: separatorTokens, budget: allocation[2], fitter: fitter)
         let screenSection = fitter.fit(screen[...], budget: allocation[3], keep: .end)
         let clipboardSection = fitter.fit(clipboard[...], budget: allocation[4], keep: .start)
@@ -57,20 +67,36 @@ public struct PromptBuilder: Sendable {
             ? fitter.fitEnd(typedText, budget: allocation[0], slack: budgets.beforeSlack, anchor: context.beforeAnchor)
             : (fitter.fit(typedText, budget: allocation[0], keep: .end), nil)
 
-        var text = PromptText.preamble
-        if !instructions.isEmpty { text += PromptText.instructionsLabel + instructions + "\n\n" }
+        var text = wording.preamble
+        if !instructions.isEmpty { text += wording.instructions + instructions + "\n\n" }
         if !environment.isEmpty { text += environment.joined(separator: "\n") + "\n\n" }
         if !pickedExamples.isEmpty {
-            text += PromptText.examplesLabel + pickedExamples.joined(separator: PromptText.exampleSeparator) + "\n\n"
+            text += wording.examples + pickedExamples.joined(separator: PromptText.exampleSeparator) + "\n\n"
         }
         if !recentSection.isEmpty, let window = context.recentWindow {
-            text += PromptText.recentWindowLabel(window) + recentSection + "\n\n"
+            text += wording.recentWindowLabel(window) + recentSection + "\n\n"
         }
-        if !clipboardSection.isEmpty { text += PromptText.clipboardLabel + clipboardSection + "\n\n" }
-        if !screenSection.isEmpty { text += PromptText.screenLabel + screenSection + "\n\n" }
-        if !after.isEmpty { text += PromptText.afterLabel + after + "\n\n" }
-        if !volatile.isEmpty { text += volatile.joined(separator: "\n") + "\n\n" }
-        text += after.isEmpty ? PromptText.typingLabel : PromptText.typingMidLineLabel
+        if !clipboardSection.isEmpty { text += wording.clipboard + clipboardSection + "\n\n" }
+        if !screenSection.isEmpty { text += wording.screen + screenSection + "\n\n" }
+        if style.midLineCloze, !after.isEmpty {
+            // The line with a blank at the caret, then the line again up to the caret: the model fills the blank.
+            if !volatile.isEmpty { text += volatile.joined(separator: "\n") + "\n\n" }
+            let blanks = PromptWording.cloze(korean: korean)
+            text += blanks.gapped + before + typed.partial + PromptWording.blank + context.textAfter.prefix { $0 == " " } + after + "\n\n" + blanks.filled
+            text += before.reversed().prefix { !$0.isNewline }.reversed()
+            return BuiltPrompt(
+                text: text, partialWord: String(typed.partial), language: language,
+                includesDate: EnvironmentLines.includesDate(context, language: language), beforeAnchor: beforeAnchor
+            )
+        }
+        if style.afterNextToText {
+            if !volatile.isEmpty { text += volatile.joined(separator: "\n") + "\n\n" }
+            if !after.isEmpty { text += wording.after + after + "\n\n" }
+        } else {
+            if !after.isEmpty { text += wording.after + after + "\n\n" }
+            if !volatile.isEmpty { text += volatile.joined(separator: "\n") + "\n\n" }
+        }
+        text += after.isEmpty ? wording.typing : wording.typingMidLine
         text += before
 
         return BuiltPrompt(

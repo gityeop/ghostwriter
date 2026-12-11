@@ -103,4 +103,14 @@ public struct BuiltPrompt: Sendable, Hashable {
     ).map {
         $0.trimmingCharacters(in: .whitespacesAndNewlines)
     } + [PromptText.separatorStop, PromptText.preambleTail] + EnvironmentLines.stopStarts
+
+    /// The stop strings for prompts built with `style`: the default ones and, for other wordings, their labels.
+    public static func stopStrings(for style: PromptStyle) -> [String] {
+        guard style != .standard else { return stopStrings }
+        let extra = (PromptWording.all.dropFirst().flatMap { $0.labels + [$0.preamble] } + PromptWording.clozeLabels)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .map { "\n" + $0 }
+        return stopStrings + Array(Set(extra)).sorted() + (style.midLineCloze ? ["__"] : [])
+    }
 }
