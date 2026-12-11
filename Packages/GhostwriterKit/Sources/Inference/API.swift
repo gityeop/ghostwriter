@@ -43,6 +43,9 @@ public struct SearchTuning: Sendable, Hashable {
     /// Beam width when text follows the caret; nil keeps the request's width.
     public var midLineBeams: Int? = 4
     public var reusesBeams = true
+    /// Cut each mid-line candidate where it starts to repeat the text after the caret, so a candidate that runs
+    /// on into that text becomes the insertion before it.
+    public var midLineCutAtAfter = false
 
     public init() {}
 }

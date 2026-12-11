@@ -46,3 +46,18 @@ import Testing
         #expect(unchanged.largest > 2)
     }
 }
+
+@Suite struct MidLineCut {
+    @Test func cutsWhereTheCandidateReachesTheTextAfter() {
+        let cut = TextRules.cutAtAfter(
+            [Candidate(text: "parse 함수만 테스트해 줘", score: 0), Candidate(text: "함수만", score: 0), Candidate(text: "main", score: 0)],
+            textAfter: " 함수만 테스트해 줘"
+        )
+        #expect(cut.map(\.text) == ["parse", "main"])
+    }
+
+    @Test func aOneLetterParticleNeedsTheNextWordToo() {
+        let cut = TextRules.cutAtAfter([Candidate(text: "오후 4시에 진행", score: 0)], textAfter: "에 진행하겠습니다.")
+        #expect(cut.map(\.text) == ["오후 4시에 진행"])
+    }
+}

@@ -36,6 +36,7 @@ struct Options {
     var reverseScreen = false
     var budgets = PromptBudgets()
     var promptVariant = PromptVariant.standard
+    var promptStyle = PromptStyle.standard
     var task = Task.evaluate
     var stopStrings = true
     var draft = false
@@ -70,9 +71,10 @@ struct Options {
     static let usage = """
         usage: gw-eval --set <jsonl> [--model <gguf>] [--variant <name>] [--beams N] [--top-k N] [--max-words N (inline: medium length, draft: 80)]
                        [--length-penalty X] [--floor X] [--confidence X] [--midline-confidence X] [--early-stop X] [--narrow-after N] [--narrow-stop P]
-                       [--midline-bonus X] [--midline-margin X] [--midline-tokens N] [--midline-candidates N] [--no-echo-guard]
+                       [--midline-bonus X] [--midline-margin X] [--midline-tokens N] [--midline-candidates N] [--midline-cut] [--no-echo-guard]
                        [--midline-beams N (0: as --beams)]
-                       [--limit N] [--no-warm] [--no-after-section] [--no-screen] [--reverse-screen] [--screen-tokens N] [--total-tokens N] [--before-slack N] [--prompt standard|bare|no-preamble|no-environment] [--no-stop-strings] [--mode inline|draft] [--verbose] [--json out.json]
+                       [--limit N] [--no-warm] [--no-after-section] [--no-screen] [--reverse-screen] [--screen-tokens N] [--total-tokens N] [--before-slack N] [--prompt standard|bare|no-preamble|no-environment]
+                       [--preamble english|korean|none] [--labels english|korean|natural] [--environment full|short|none] [--no-language-line] [--after-next-to-text] [--midline-cloze] [--no-stop-strings] [--mode inline|draft] [--verbose] [--json out.json]
                        [--first-shown]   (score the first suggestion streamed, not the final one)
                        [--choices K (1)]     (keep K distinct choices (a different first word each) per suggestion in --json;
                                               with --typing, the choice in place i costs i extra key presses)
@@ -157,6 +159,21 @@ struct Options {
                 let name = try value(flag)
                 guard let variant = PromptVariant(rawValue: name) else { throw UsageError("unknown prompt variant \(name)") }
                 options.promptVariant = variant
+            case "--preamble":
+                let name = try value(flag)
+                guard let x = PromptStyle.Preamble(rawValue: name) else { throw UsageError("--preamble takes english, korean or none") }
+                options.promptStyle.preamble = x
+            case "--labels":
+                let name = try value(flag)
+                guard let x = PromptStyle.Labels(rawValue: name) else { throw UsageError("--labels takes english, korean or natural") }
+                options.promptStyle.labels = x
+            case "--environment":
+                let name = try value(flag)
+                guard let x = PromptStyle.Environment(rawValue: name) else { throw UsageError("--environment takes full, short or none") }
+                options.promptStyle.environment = x
+            case "--no-language-line": options.promptStyle.languageLine = false
+            case "--after-next-to-text": options.promptStyle.afterNextToText = true
+            case "--midline-cloze": options.promptStyle.midLineCloze = true
             case "--bench": options.task = .bench
             case "--decode-curve": options.task = .decodeCurve
             case "--first-request": options.task = .firstRequest
@@ -252,6 +269,7 @@ struct Options {
                 overrides.append { $0.earlyStopMargin = x < 0 ? nil : x }
             case "--no-echo-guard":
                 overrides.append { $0.blocksEchoes = false }
+            case "--midline-cut": overrides.append { $0.midLineCutAtAfter = true }
             case "--midline-candidates":
                 let x: Int = try number(flag)
                 overrides.append { $0.midLineCandidates = x }
