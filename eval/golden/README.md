@@ -1,0 +1,67 @@
+# Golden set
+
+A fixed set for comparing changes to suggestions: prompts, window text, beam search, models. Build it with
+`eval/scripts/build_golden_set.py` and run it with `eval/scripts/golden.py`.
+
+```sh
+# Dev split, public and private bundles (the private one only where it exists on this Mac)
+python3 eval/scripts/golden.py run <name> [-- <gw-eval flags>]
+
+# Once, before merging: the hold-out split
+python3 eval/scripts/golden.py run <name>-holdout --split holdout [-- <gw-eval flags>]
+
+# Compare runs
+python3 eval/scripts/golden.py table baseline <name> --group dev
+```
+
+`run` builds gw-eval in release, runs each set twice (one suggestion per row; typing each row's truth and
+accepting matching suggestions) and prints one JSON line on stdout: every metric for every split, bundle and
+language, the hash of each set, the git commit and the time taken. Its public part goes to
+`results/<name>.summary.json` and per-row results to `results/<name>.json`. Everything from the private bundle,
+its scores included, goes to the private bundle's `results/` folder, never here. `table --set private` reads it. Flags after `--` go to both gw-eval runs, for example `--beams 4` or `--model x.gguf`.
+
+## Bundles
+
+| Bundle | Rows | What |
+|---|---|---|
+| chat | 69 | Messenger chat, mostly casual Korean |
+| work | 60 | Work mail, documents, notes |
+| agent | 21 | Prompts to coding agents and chat assistants |
+| form | 21 | Web forms, reviews, search boxes |
+| midline | 28 | The caret inside the text: the suggestion must fit what follows |
+| axhint | 45 | The window holds the hint: the thread, the mail answered, nearby blocks, the window title |
+| kakao (private) | 200 | The owner's own KakaoTalk messages with their thread; on this Mac only |
+
+3 rows of every 10 in each bundle are `holdout`. Tune on `dev`; run `holdout` once at the end.
+
+Every row has an Accessibility snapshot of its window (`ax`): the text elements, their tree paths and frames,
+and their distance from the field (`tree`, `order`, `screen`). gw-eval renders the window text from it with the
+app's own code (`renderWindowText`), so a change to how window text is picked or ordered shows in the scores.
+
+## Metrics
+
+| Metric | Meaning |
+|---|---|
+| saved | Keystrokes saved when typing the truth, in characters; Tab counts one key |
+| firstWord | The first suggestion's first word is the truth's first word |
+| useful | Share of suggestions shown while typing that were taken at least in part |
+| hit1, hit2, hit3 | The truth's first word starts one of the first k distinct choices (candidates with different first words) |
+| distinct3 | Distinct first words among the first 3 candidates, over the number of candidates (up to 3) |
+| coldP50, coldP95 | Time to a suggestion for a new prompt with an empty cache, ms (Metal) |
+| typingP50, typingP95 | Time per request while typing, with the previous keystroke's prompt cached, ms |
+
+Decoding is deterministic: the same code, model and flags give the same quality metrics. Times change from run to
+run and with what else runs on the Mac; compare them only between runs made one after the other on the same Mac.
+
+## Baseline
+
+Kanana 1.5 2.1B base Q4_K_M, the app's defaults, Apple M3 Max with 36 GB of memory: `results/baseline.summary.json`.
+
+| Split | Rows | saved | first word | useful | hit@1 | hit@3 | cold p50 / p95 | typing p50 / p95 |
+|---|---|---|---|---|---|---|---|---|
+| dev | 170 | 31.3% | 22.9% | 41.9% | 22.9% | 30.0% | 271 / 468 ms | 166 / 398 ms |
+| holdout | 74 | 36.3% | 17.6% | 45.0% | 17.6% | 23.0% | 262 / 411 ms | 156 / 350 ms |
+
+Mid-line rows get almost no suggestion (first word 0%): the engine keeps a mid-line candidate only when it
+scores better than inserting nothing. A full run of both sets and both splits took 13 minutes; the public dev
+split alone takes about 4.

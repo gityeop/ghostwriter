@@ -73,7 +73,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "gw-eval",
-            dependencies: ["GWCore", "Inference", "Input", "Memory", "Prompting", "Proofing", "Actions"],
+            dependencies: ["GWCore", "Inference", "Input", "Memory", "Prompting", "Proofing", "Actions", "ScreenContext"],
             swiftSettings: swift6
         ),
         .executableTarget(name: "gw-axprobe", dependencies: ["GWCore", "Capture"], swiftSettings: swift6),
@@ -94,6 +94,6 @@ let package = Package(
             dependencies: ["CotypistImport", "Memory", .product(name: "GRDB", package: "GRDBCipher")],
             swiftSettings: swift6
         ),
-        .testTarget(name: "EvalTests", dependencies: ["gw-eval", "Memory"], swiftSettings: swift6),
+        .testTarget(name: "EvalTests", dependencies: ["gw-eval", "Memory", "Inference", "ScreenContext"], swiftSettings: swift6),
     ]
 )

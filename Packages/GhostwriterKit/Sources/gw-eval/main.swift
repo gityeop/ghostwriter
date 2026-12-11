@@ -3,7 +3,27 @@ import GWCore
 import Inference
 import Memory
 import Prompting
+import ScreenContext
 import Synchronization
+
+/// An Accessibility snapshot of the window around the field (eval/golden), from which the window text is rendered
+/// as the app would.
+struct AXSnapshot: Decodable {
+    struct Element: Decodable {
+        var text: String
+        var path: [Int]
+        var frame: [Double]
+    }
+
+    var caret: [Double]
+    var field: [Double]
+    var fieldPath: [Int]
+    var elements: [Element]
+}
+
+func rect(_ values: [Double]) -> CGRect {
+    values.count == 4 ? CGRect(x: values[0], y: values[1], width: values[2], height: values[3]) : .zero
+}
 
 struct Row: Decodable {
     var id: String
@@ -20,6 +40,8 @@ struct Row: Decodable {
     var domain: String?
     var label: String?
     var date: Date?
+    var title: String?
+    var ax: AXSnapshot?
 }
 
 struct Report: Encodable {
@@ -100,7 +122,7 @@ struct Harness {
     func request(for row: Row, before: String, screenText: String? = nil) throws -> CompletionRequest {
         let after = row.after ?? ""
         let built = builder.build(PromptContext(
-            appName: row.app ?? "TextEdit", domain: row.domain, fieldKind: FieldKind(rawValue: row.kind ?? "") ?? .unknown,
+            appName: row.app ?? "TextEdit", windowTitle: row.title, domain: row.domain, fieldKind: FieldKind(rawValue: row.kind ?? "") ?? .unknown,
             fieldLabel: row.label, now: fixedNow, examples: try personalization?.examples(for: row) ?? [],
             screenText: screenText ?? (options.screen ? rowScreen(row) : nil), textBefore: before, textAfter: after, mode: options.draft ? .draft : .inline,
             beforeAnchor: beforeAnchors.anchor(for: row.id)
@@ -115,6 +137,13 @@ struct Harness {
     }
 
     func rowScreen(_ row: Row) -> String? {
+        if let ax = row.ax {
+            return renderWindowText(
+                ax.elements.map { (text: $0.text, frame: rect($0.frame)) },
+                fieldText: row.before + (row.after ?? ""), titles: [row.title, row.app].compactMap { $0 },
+                caret: rect(ax.caret), field: rect(ax.field), options: options.screenOptions
+            )
+        }
         guard options.reverseScreen else { return row.screen }
         return row.screen.map { $0.split(separator: "\n", omittingEmptySubsequences: false).reversed().joined(separator: "\n") }
     }
@@ -181,6 +210,7 @@ func evaluate(_ options: Options, set: URL) async throws {
             id: row.id, kind: row.kind, before: row.before, after: coldRequest.textAfter, completion: cold.candidates.first?.text ?? "",
             alternatives: cold.candidates.dropFirst().map(\.text), truth: row.truth, reference: row.reference
         )
+        result.choices = Choices.distinct(cold.candidates, limit: options.choices).map(\.text)
         result.coldMilliseconds = cold.milliseconds
         result.promptTokens = cold.stats.promptTokens - cold.stats.reusedTokens
         result.prefillMilliseconds = cold.stats.prefillMilliseconds
@@ -207,6 +237,7 @@ func evaluate(_ options: Options, set: URL) async throws {
         )
         if options.verbose {
             for alternative in result.alternatives { print(String(repeating: " ", count: 40), "alt:", clip(alternative, 60)) }
+            if let screen = harness.rowScreen(row) { print(String(repeating: " ", count: 40), "screen:", clip(screen, 200)) }
             print(String(repeating: " ", count: 40), "prompt tail:", clip(String(coldRequest.prompt.suffix(80)), 80), "| partial:", coldRequest.partialWord)
             if options.draft { print(String(repeating: " ", count: 40), "partial updates:", streamed.count) }
         }

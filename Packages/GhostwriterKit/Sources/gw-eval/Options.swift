@@ -4,6 +4,7 @@ import GWCore
 import Inference
 import Memory
 import Prompting
+import ScreenContext
 
 struct Options {
     enum Task { case evaluate, bench, score, typing, swap, pause, typos, proofread, decodeCurve, firstRequest }
@@ -57,6 +58,11 @@ struct Options {
     var curveRepeats = 9
     var warmUp = false
     var staged = false
+    /// Window text rendered from rows' Accessibility snapshots (eval/golden), with the app's options.
+    var screenOptions = ScreenContextOptions()
+    /// Distinct choices kept per suggestion (`Choices.distinct`); with --typing, a choice after the first costs one
+    /// key press per place it is down the list.
+    var choices = 1
 
     /// The app's word cap for drafts; the default for `--mode draft`.
     static let draftWords = 80
@@ -68,6 +74,8 @@ struct Options {
                        [--midline-beams N (0: as --beams)]
                        [--limit N] [--no-warm] [--no-after-section] [--no-screen] [--reverse-screen] [--screen-tokens N] [--total-tokens N] [--before-slack N] [--prompt standard|bare|no-preamble|no-environment] [--no-stop-strings] [--mode inline|draft] [--verbose] [--json out.json]
                        [--first-shown]   (score the first suggestion streamed, not the final one)
+                       [--choices K (1)]     (keep K distinct choices (a different first word each) per suggestion in --json;
+                                              with --typing, the choice in place i costs i extra key presses)
                        [--history <jsonl>]   (writing history from eval/scripts/build_history_set.py: examples and word bias as in the app)
                        [--examples N (2)] [--bias-strength X (1.5)] [--same-app-boost X (1.5)] [--recency-boost X (0.2)]   (with --history)
                gw-eval --bench --set <jsonl> [--model <gguf>] [--beams N]
@@ -265,6 +273,10 @@ struct Options {
                 options.biasStrength = x
             case "--same-app-boost": options.ranking.sameAppBoost = try number(flag)
             case "--recency-boost": options.ranking.recencyBoost = try number(flag)
+            case "--choices":
+                let x: Int = try number(flag)
+                guard x > 0 else { throw UsageError("--choices must be above 0") }
+                options.choices = x
             case "--help", "-h": throw UsageError(nil)
             default: throw UsageError("unknown argument \(flag)")
             }

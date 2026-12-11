@@ -94,6 +94,7 @@ struct RowResult: Codable {
     var midLine: Bool
     var completion: String
     var alternatives: [String]
+    var choices: [String] = []
     var truth: String?
     var reference: String?
     var warmCompletion: String?

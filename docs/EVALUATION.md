@@ -32,6 +32,8 @@ Always use `-c release`: debug builds are several times slower.
 
 `eval/heldout.jsonl` has 150 hand-written rows. Each row is a JSON object with `before` and `after` (the text around the caret), `truth` (what the writer typed next), and optional `app`, `kind`, `lang` and `screen` (window text).
 
+`eval/golden/golden.jsonl` is the golden set for comparing suggestion experiments: 244 rows in six bundles (chat, work mail and documents, coding-agent prompts, forms and search, mid-line, rows whose window holds the hint), mostly Korean, each with an Accessibility snapshot of its window, split into dev and hold-out. `eval/scripts/golden.py run <name>` runs it and prints every metric as one JSON line ([eval/golden/README.md](../eval/golden/README.md)). `--choices K` keeps K distinct choices per row in `--json`.
+
 `eval/proofread-contractions.jsonl` has 74 hand-written English rows for `--proofread`: contractions written without their apostrophe (doesnt, im, thats), alone, with other errors and in paragraphs, and clean rows that use words such as were, its, ill, well and cant correctly.
 
 Larger sets contain text from the web, so they are not in git. Build them into `eval/data/` (ignored by git):

@@ -9,3 +9,4 @@ xcuserdata/
 Ghostwriter.xcodeproj/
 eval/data/
 __pycache__/
+eval/golden/results/.*/

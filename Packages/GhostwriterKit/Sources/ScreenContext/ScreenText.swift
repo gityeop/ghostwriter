@@ -12,14 +12,23 @@ enum ScreenText {
     static let belowCaretPenalty: CGFloat = 2
 
     static func render(_ chunks: [TextChunk], for snapshot: FieldSnapshot, maxCharacters: Int) -> String? {
-        let fieldText = normalized(snapshot.textBefore + snapshot.selectedText + snapshot.textAfter)
+        render(
+            chunks, fieldText: snapshot.textBefore + snapshot.selectedText + snapshot.textAfter,
+            titles: [snapshot.windowTitle, snapshot.app.name].compactMap { $0 }, caret: caretAnchor(snapshot),
+            field: snapshot.fieldFrame, maxCharacters: maxCharacters
+        )
+    }
+
+    static func render(
+        _ chunks: [TextChunk], fieldText: String, titles: [String], caret anchor: CGRect, field: CGRect, maxCharacters: Int
+    ) -> String? {
+        let fieldText = normalized(fieldText)
         var seen: Set<String> = [fieldText]
-        let titles = [snapshot.windowTitle, snapshot.app.name].compactMap { $0.map(normalized) }.filter { !$0.isEmpty }
+        let titles = titles.map(normalized).filter { !$0.isEmpty }
         seen.formUnion(titles)
-        let anchor = caretAnchor(snapshot)
         let ranked = chunks
-            .filter { !isFieldFrame($0.frame, snapshot.fieldFrame) }
-            .map { (chunk: $0, score: score($0.frame, caret: anchor, field: snapshot.fieldFrame)) }
+            .filter { !isFieldFrame($0.frame, field) }
+            .map { (chunk: $0, score: score($0.frame, caret: anchor, field: field)) }
             .sorted { $0.score < $1.score }
 
         var picked: [TextChunk] = []
