@@ -1026,7 +1026,7 @@ final class CompletionCoordinator {
         } else {
             overlay.show(
                 next.text, for: snapshot, multiline: wraps,
-                hint: preferences.showsAcceptKeyHint ? Self.hintName(acceptKey(for: snapshot)) : nil
+                hint: preferences.showsAcceptKeyHint ? Self.hintName(hintKey(for: snapshot)) : nil
             )
         }
         guard shown else {
@@ -1110,6 +1110,13 @@ final class CompletionCoordinator {
     /// The key that takes a suggestion or the offered fixes: the word key, unless this app keeps Tab.
     private func acceptKey(for snapshot: FieldSnapshot) -> HotKey {
         rule(for: snapshot).tabAcceptEnabled != false ? preferences.acceptWordKey : preferences.acceptFullKey
+    }
+
+    private func hintKey(for snapshot: FieldSnapshot) -> HotKey {
+        AcceptKeyHint.key(
+            word: preferences.acceptWordKey, full: preferences.acceptFullKey,
+            tabAllowed: rule(for: snapshot).tabAcceptEnabled != false
+        )
     }
 
     private static func hintName(_ key: HotKey) -> String {
