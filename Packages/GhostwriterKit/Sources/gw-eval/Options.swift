@@ -13,6 +13,8 @@ struct Options {
     var backend = Backend.llama
 
     var model = ModelCatalog.curated[0].localURL
+    /// A larger model with the same tokenizer that ranks `model`'s end-of-line candidates.
+    var verifyModel: URL?
     var set: URL?
     var variant = "default"
     var beams = 6
@@ -73,6 +75,8 @@ struct Options {
                        [--midline-bonus X] [--midline-margin X] [--midline-tokens N] [--midline-candidates N] [--no-echo-guard]
                        [--midline-beams N (0: as --beams)]
                        [--limit N] [--no-warm] [--no-after-section] [--no-screen] [--reverse-screen] [--screen-tokens N] [--total-tokens N] [--before-slack N] [--prompt standard|bare|no-preamble|no-environment] [--no-stop-strings] [--mode inline|draft] [--verbose] [--json out.json]
+                       [--verify-model <gguf>]   (a larger model with the same tokenizer ranks --model's end-of-line candidates)
+                       [--verify-tokens N]   (with --verify-model: at most N tokens in its decode, new prompt tokens included; the rest keep --model's probability)
                        [--first-shown]   (score the first suggestion streamed, not the final one)
                        [--choices K (1)]     (keep K distinct choices (a different first word each) per suggestion in --json;
                                               with --typing, the choice in place i costs i extra key presses)
@@ -121,6 +125,11 @@ struct Options {
         while let flag = iterator.next() {
             switch flag {
             case "--model": options.model = URL(filePath: try value(flag))
+            case "--verify-model": options.verifyModel = URL(filePath: try value(flag))
+            case "--verify-tokens":
+                let x: Int = try number(flag)
+                guard x > 0 else { throw UsageError("--verify-tokens must be above 0") }
+                overrides.append { $0.verifierTokens = x }
             case "--set": options.set = URL(filePath: try value(flag))
             case "--variant": options.variant = try value(flag)
             case "--beams": options.beams = try number(flag)

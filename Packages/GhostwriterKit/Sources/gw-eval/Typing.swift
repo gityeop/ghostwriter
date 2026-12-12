@@ -77,6 +77,15 @@ struct TypingResult: Encodable {
     var acceptedWords: [Int] = []
     var acceptedInFull: [Bool] = []
     var choicePicks = 0
+    /// Per request, where the time went (llama backend): tokenize, prompt decode, beam search, mid-line rerank.
+    var tokenizeMilliseconds: [Double] = []
+    var prefillMilliseconds: [Double] = []
+    var decodedPromptTokens: [Int] = []
+    var searchMilliseconds: [Double] = []
+    var steps: [Int] = []
+    var rerankMilliseconds: [Double] = []
+    var verifyMilliseconds: [Double] = []
+    var verifyTokens: [Int] = []
 }
 
 /// Each row starts with the cache holding the prompt from one keystroke earlier, as when typing without pause.
@@ -109,6 +118,16 @@ func simulateTyping(_ options: Options, set: URL) async throws {
                 let latency = milliseconds(since: requested)
                 result.requests += 1
                 result.milliseconds.append(latency)
+                if let stats = await suggester.lastStats() {
+                    result.tokenizeMilliseconds.append(stats.tokenizeMilliseconds)
+                    result.prefillMilliseconds.append(stats.prefillMilliseconds)
+                    result.decodedPromptTokens.append(stats.promptTokens - stats.reusedTokens)
+                    result.searchMilliseconds.append(stats.searchMilliseconds)
+                    result.steps.append(stats.steps)
+                    result.rerankMilliseconds.append(stats.rerankMilliseconds)
+                    result.verifyMilliseconds.append(stats.verifyMilliseconds)
+                    result.verifyTokens.append(stats.verifyTokens)
+                }
                 if options.verbose, typed == 0 { print(row.id, "->", candidates.first?.text.debugDescription ?? "(none)", "| truth:", (row.truth ?? "").debugDescription) }
                 if let interval {
                     let ready = max(Double(result.keystrokes) * interval, engineFree) + latency
@@ -204,6 +223,11 @@ protocol Suggester {
     func reset() async
     func prewarm(for row: Row, before: String) async throws
     func suggest(for row: Row, before: String) async throws -> [Candidate]
+    func lastStats() async -> GenerationStats?
+}
+
+extension Suggester {
+    func lastStats() async -> GenerationStats? { nil }
 }
 
 struct LlamaSuggester: Suggester {
@@ -219,6 +243,10 @@ struct LlamaSuggester: Suggester {
 
     func suggest(for row: Row, before: String) async throws -> [Candidate] {
         try await harness.engine.complete(harness.request(for: row, before: before))
+    }
+
+    func lastStats() async -> GenerationStats? {
+        await harness.engine.lastStats
     }
 }
 

@@ -87,6 +87,8 @@ struct DecodeEntry {
     var position: Int
     var sequence: Int32
     var wantsLogits: Bool
+    /// More sequences the token belongs to, for a prefix that several sequences share.
+    var shared: [Int32] = []
 }
 
 protocol DecodeContext: AnyObject {
@@ -143,7 +145,7 @@ final class LlamaContext: DecodeContext {
         batchCapacity = Int(llama_n_batch(context))
         microBatchSize = Int(llama_n_ubatch(context))
         contextSize = Int(llama_n_ctx(context))
-        batch = llama_batch_init(Int32(batchCapacity), 0, 1)
+        batch = llama_batch_init(Int32(batchCapacity), 0, Int32(sequences))
     }
 
     deinit {
@@ -156,8 +158,9 @@ final class LlamaContext: DecodeContext {
         for (index, entry) in entries.enumerated() {
             batch.token[index] = entry.token
             batch.pos[index] = Int32(entry.position)
-            batch.n_seq_id[index] = 1
+            batch.n_seq_id[index] = Int32(1 + entry.shared.count)
             batch.seq_id[index]?.pointee = entry.sequence
+            for (offset, sequence) in entry.shared.enumerated() { batch.seq_id[index]?[offset + 1] = sequence }
             batch.logits[index] = entry.wantsLogits ? 1 : 0
         }
         batch.n_tokens = Int32(entries.count)

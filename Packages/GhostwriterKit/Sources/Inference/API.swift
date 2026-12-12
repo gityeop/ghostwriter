@@ -46,6 +46,10 @@ public struct SearchTuning: Sendable, Hashable {
     /// At the end of a line, cut each candidate after its last whole word whose running probability (over the new
     /// tokens) stays at or above this; the first word always stays. nil shows candidates whole.
     public var confidenceCut: Double?
+    /// With a verifier model loaded (`CompletionEngine.loadVerifier`): tokens at most in its one scoring decode,
+    /// new prompt tokens included. The candidates' tokens nearest the prompt come first, and a token left out
+    /// keeps the draft model's probability. nil scores every token.
+    public var verifierTokens: Int?
 
     public init() {}
 }
@@ -135,6 +139,8 @@ public struct GenerationStats: Sendable, Hashable {
     public var steps = 0
     public var searchMilliseconds = 0.0
     public var rerankMilliseconds = 0.0
+    public var verifyMilliseconds = 0.0
+    public var verifyTokens = 0
     public var totalMilliseconds = 0.0
 
     public init() {}

@@ -252,6 +252,17 @@ final class BeamSearch {
         return result
     }
 
+    /// The token probabilities behind each finished text as shown, for a verifier that scores only some tokens.
+    func finishedPaths() -> [String: ScoredPath] {
+        var paths: [String: ScoredPath] = [:]
+        for entry in finished {
+            guard let text = text(of: entry) else { continue }
+            let shown = shown(text, path: entry.path)
+            if paths[shown].map({ score($0) < score(entry.path) }) ?? true { paths[shown] = entry.path }
+        }
+        return paths
+    }
+
     func provisional() -> [Candidate] {
         var scored = finished.compactMap { entry in text(of: entry).map { (shown($0, path: entry.path), score(entry.path)) } }
         for beam in pending {

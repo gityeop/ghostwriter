@@ -33,6 +33,7 @@ public actor CompletionEngine {
     private var stagedInUnit = false
     private nonisolated let stepping: Stepping
     private var session: Session?
+    private var verifier: Session?
     private var scheduler: Scheduler?
     private let log = Logger.gw("inference")
 
@@ -62,6 +63,29 @@ public actor CompletionEngine {
         )
     }
 
+    /// Loads a second, larger model with the same tokenizer that ranks the loaded model's end-of-line candidates
+    /// in one decode (`complete` only; the suggestion stream does not use it yet).
+    public func loadVerifier(modelAt url: URL, config: EngineConfig) throws -> LoadedModelInfo {
+        guard let session else { throw InferenceError.notLoaded }
+        verifier = nil
+        let model = try LlamaModel(url: url, gpuLayers: config.gpuLayers)
+        let vocabulary = LlamaVocabulary(model: try LlamaModel(url: url, gpuLayers: 0, vocabularyOnly: true))
+        guard vocabulary.count == session.vocabulary.count else {
+            throw InferenceError.unsupportedModel("the verifier needs the tokenizer of the loaded model")
+        }
+        let context = try LlamaContext(model: model, config: config, sequences: Self.sequenceCount, abort: abort)
+        verifier = Session(
+            vocabulary: vocabulary, context: context, maxBeams: Self.maxBeams, sequences: Self.sequenceCount,
+            rowSlots: 0, stagingChunk: config.stagingChunk
+        )
+        return LoadedModelInfo(
+            name: model.metadata("general.name") ?? url.deletingPathExtension().lastPathComponent,
+            parameterCount: Int64(llama_model_n_params(model.pointer)),
+            sizeBytes: Int64(llama_model_size(model.pointer)),
+            vocabSize: vocabulary.count
+        )
+    }
+
     func attach(_ session: Session) {
         self.session = session
         let scheduler = Scheduler(session: session, abort: abort)
@@ -75,6 +99,7 @@ public actor CompletionEngine {
         scheduler?.reset()
         scheduler = nil
         session = nil
+        verifier = nil
         let queued = mailbox.withLock { slot in
             defer { slot = nil }
             return slot
@@ -238,6 +263,7 @@ public actor CompletionEngine {
     public func clearCache() {
         scheduler?.reset()
         session?.clearCache()
+        verifier?.clearCache()
     }
 
     public nonisolated func cancel() {
@@ -291,12 +317,12 @@ public actor CompletionEngine {
         abort.begin(ticket)
         var stats = GenerationStats()
         defer { lastStats = stats }
-        return try Self.run(request, session: session, abort: abort, stats: &stats, onPartial: onPartial)
+        return try Self.run(request, session: session, verifier: verifier, abort: abort, stats: &stats, onPartial: onPartial)
     }
 
     private static func run(
-        _ request: CompletionRequest, session: Session, abort: AbortSignal, stats: inout GenerationStats,
-        onPartial: (@Sendable (String) -> Void)?
+        _ request: CompletionRequest, session: Session, verifier: Session? = nil, abort: AbortSignal,
+        stats: inout GenerationStats, onPartial: (@Sendable (String) -> Void)?
     ) throws -> [Candidate] {
         let started = ContinuousClock.now
         defer { stats.totalMilliseconds = started.duration(to: .now).milliseconds }
@@ -306,6 +332,7 @@ public actor CompletionEngine {
         try session.prefill(prompt.tokens, abort: abort, stats: &stats)
 
         let searchStarted = ContinuousClock.now
+        let verifier = request.mode == .inline && request.textAfter.isEmpty ? verifier : nil
         let search = BeamSearch(session: session, request: request, prompt: prompt, abort: abort, parks: false)
         defer { search.release() }
         try search.start()
@@ -328,6 +355,16 @@ public actor CompletionEngine {
         }
         stats.steps = search.steps
         stats.searchMilliseconds = searchStarted.duration(to: .now).milliseconds
+
+        if let verifier, candidates.count > 1 {
+            let verifyStarted = ContinuousClock.now
+            let paths = search.finishedPaths()
+            candidates = try verifier.rescore(
+                candidates, paths: candidates.map { paths[$0.text] }, prompt: prompt, lengthPenalty: request.tuning.lengthPenalty,
+                tokenBudget: request.tuning.verifierTokens, abort: abort, stats: &stats
+            )
+            stats.verifyMilliseconds = verifyStarted.duration(to: .now).milliseconds
+        }
 
         if request.mode == .inline, !request.textAfter.isEmpty, !candidates.isEmpty {
             let rerankStarted = ContinuousClock.now

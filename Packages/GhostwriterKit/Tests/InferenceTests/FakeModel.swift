@@ -113,10 +113,13 @@ final class FakeContext: DecodeContext, @unchecked Sendable {
         rowCount = 0
         outputRows = [:]
         for (index, entry) in entries.enumerated() {
-            var tokens = sequences[entry.sequence] ?? []
-            precondition(tokens.count == entry.position, "sequence \(entry.sequence) holds \(tokens.count) tokens, decode at \(entry.position)")
-            tokens.append(entry.token)
-            sequences[entry.sequence] = tokens
+            var tokens: [Int32] = []
+            for sequence in [entry.sequence] + entry.shared {
+                tokens = sequences[sequence] ?? []
+                precondition(tokens.count == entry.position, "sequence \(sequence) holds \(tokens.count) tokens, decode at \(entry.position)")
+                tokens.append(entry.token)
+                sequences[sequence] = tokens
+            }
             guard entry.wantsLogits else { continue }
             let row = language.logits(after: tokens)
             (rows + rowCount * row.count).update(from: row, count: row.count)

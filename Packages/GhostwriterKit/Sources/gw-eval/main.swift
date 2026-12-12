@@ -113,6 +113,10 @@ struct Harness {
         let start = ContinuousClock.now
         let info = try await engine.load(modelAt: options.model, config: options.engine)
         print("model \(info.name): \(info.parameterCount / 1_000_000)M params, vocab \(info.vocabSize), load \(format(milliseconds(since: start), 0)) ms")
+        if let verifyModel = options.verifyModel {
+            let verifier = try await engine.loadVerifier(modelAt: verifyModel, config: options.engine)
+            print("verifier \(verifier.name): \(verifier.parameterCount / 1_000_000)M params")
+        }
         guard let tokenizer = engine.tokenizer else { throw InferenceError.notLoaded }
         var builder = PromptBuilder(counter: tokenizer, budgets: options.budgets)
         builder.includeAfterText = options.afterSection

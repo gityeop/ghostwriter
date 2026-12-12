@@ -224,6 +224,138 @@ final class Session {
         rootVersion += 1
     }
 
+    // MARK: Verifying another model's candidates
+
+    /// Prompt tokens at most that are decoded together with the candidates; a longer new stretch is decoded first.
+    static let verifyMergeLimit = 8
+
+    /// Ranks a smaller draft model's candidates with this session's model, in one decode: the prompt tokens not yet
+    /// cached, then the candidates' tokens, each shared prefix once. `tokenBudget` caps the tokens of that decode;
+    /// the candidates' tokens are then taken nearest the prompt first, and a token left out keeps the draft
+    /// model's probability (`paths`, one per candidate). A candidate with a token that has neither stays unscored.
+    /// Returns the scored candidates by length-normalized score, then the others in their order.
+    func rescore(
+        _ candidates: [Candidate], paths: [ScoredPath?], prompt: PreparedPrompt, lengthPenalty: Double, tokenBudget: Int?,
+        abort: AbortSignal, stats: inout GenerationStats
+    ) throws -> [Candidate] {
+        let tokens = prompt.tokens
+        adoptStaged(ifCloserTo: tokens)
+        if !isPrefilled(tokens), tokens.count - commonPrefixLength(cachedTokens, tokens) > Self.verifyMergeLimit {
+            var prefillStats = GenerationStats()
+            try prefill(tokens, abort: abort, stats: &prefillStats)
+        }
+        let reuse = isPrefilled(tokens) ? tokens.count : min(commonPrefixLength(cachedTokens, tokens), tokens.count - 1)
+        let required = String(decoding: prompt.required, as: UTF8.self)
+        var sequences: [[Int32]] = []
+        var draft: [[Int32]: [Double]] = [:]
+        for (candidate, path) in zip(candidates, paths) {
+            let sequence = vocabulary.tokenize(required + candidate.text, addSpecial: false)
+            guard !sequence.isEmpty, !sequences.contains(sequence), sequences.count < freeSequenceCount else { continue }
+            sequences.append(sequence)
+            // The draft's probabilities carry over when both models cut the text into the same tokens.
+            var end = 0
+            let ends = sequence.map { token -> Int in
+                end += vocabulary.piece(token).count
+                return end
+            }
+            if let path, path.ends.count >= ends.count, Array(path.ends.prefix(ends.count)) == ends {
+                draft[sequence] = Array(path.logprobs.prefix(ends.count))
+            }
+        }
+        guard sequences.count > 1 else { return candidates }
+        if abort.isCancelled || Task.isCancelled { throw CancellationError() }
+
+        // Proper prefixes of the sequences are the tokens to decode; a prefix shared by several counts once.
+        var owners: [[Int32]: [Int]] = [:]
+        for (index, sequence) in sequences.enumerated() {
+            for length in 1..<max(sequence.count, 1) { owners[Array(sequence.prefix(length)), default: []].append(index) }
+        }
+        let room = tokenBudget.map { max($0 - (tokens.count - reuse), 0) } ?? context.batchCapacity - (tokens.count - reuse)
+        let decoded = owners.sorted { ($0.key.count, $0.value[0]) < ($1.key.count, $1.value[0]) }.prefix(room)
+
+        if reuse < tokens.count {
+            if reuse < cachedTokens.count {
+                if !context.removeTokens(sequence: Self.baseSequence, from: reuse) {
+                    clearCache()
+                    return try rescore(
+                        candidates, paths: paths, prompt: prompt, lengthPenalty: lengthPenalty, tokenBudget: tokenBudget,
+                        abort: abort, stats: &stats
+                    )
+                }
+                cachedTokens.removeSubrange(reuse...)
+            }
+            hasPromptLogits = false
+            rootVersion += 1
+        }
+        var ids: [Int32] = []
+        defer { ids.forEach(releaseSequence) }
+        for _ in sequences {
+            guard let sequence = allocateSequence() else { throw InferenceError.decodeFailed(-1) }
+            context.copySequence(Self.baseSequence, to: sequence)
+            ids.append(sequence)
+        }
+        var entries = (reuse..<tokens.count).map {
+            DecodeEntry(token: tokens[$0], position: $0, sequence: Self.baseSequence, wantsLogits: $0 == tokens.count - 1, shared: ids)
+        }
+        var rows: [[Int32]: Int] = [:]
+        for (prefix, owners) in decoded {
+            rows[prefix] = entries.count
+            entries.append(DecodeEntry(
+                token: prefix[prefix.count - 1], position: tokens.count + prefix.count - 1, sequence: ids[owners[0]],
+                wantsLogits: true, shared: owners.dropFirst().map { ids[$0] }
+            ))
+        }
+        stats.verifyTokens += entries.count
+        if !entries.isEmpty {
+            do {
+                try context.decode(entries)
+            } catch {
+                cachedTokens = Array(tokens.prefix(context.maxPosition(sequence: Self.baseSequence) + 1))
+                throw error
+            }
+        }
+        if reuse < tokens.count {
+            cachedTokens.append(contentsOf: tokens[reuse...])
+            guard let logits = context.logits(at: tokens.count - reuse - 1) else { throw InferenceError.decodeFailed(-1) }
+            _ = promptLogits.update(fromContentsOf: UnsafeBufferPointer(start: logits, count: vocabulary.count))
+            hasPromptLogits = true
+        }
+
+        var normalizers: [Int: Float] = [:]
+        func logprob(_ token: Int32, in row: UnsafeMutablePointer<Float>, index: Int) -> Double {
+            let normalizer = normalizers[index]
+                ?? LogitMath.logSumExp(UnsafeBufferPointer(start: row, count: vocabulary.count), scratch: scratch)
+            normalizers[index] = normalizer
+            return Double(row[Int(token)] - normalizer)
+        }
+        guard let root = promptLogits.baseAddress else { throw InferenceError.decodeFailed(-1) }
+        var scores: [[Int32]: Double] = [:]
+        scoring: for sequence in sequences {
+            var total = logprob(sequence[0], in: root, index: -1)
+            for length in 1..<sequence.count {
+                if let index = rows[Array(sequence.prefix(length))] {
+                    guard let row = context.logits(at: index) else { throw InferenceError.decodeFailed(-1) }
+                    total += logprob(sequence[length], in: row, index: index)
+                } else if let carried = draft[sequence] {
+                    total += carried[length]
+                } else {
+                    continue scoring
+                }
+            }
+            scores[sequence] = LogitMath.normalizedScore(logprob: total, tokens: sequence.count, lengthPenalty: lengthPenalty)
+        }
+        var scored: [Candidate] = []
+        var others: [Candidate] = []
+        for candidate in candidates {
+            if let score = scores[vocabulary.tokenize(required + candidate.text, addSpecial: false)] {
+                scored.append(Candidate(text: candidate.text, score: score))
+            } else {
+                others.append(candidate)
+            }
+        }
+        return scored.sorted { $0.score > $1.score } + others
+    }
+
     func firstToken(of word: String) -> Int32? {
         if let cached = firstTokens[word] { return cached }
         let token = vocabulary.tokenize(" " + word, addSpecial: false).first
