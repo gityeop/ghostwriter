@@ -22,8 +22,12 @@ bash eval/finetune/eval.sh ft-plainopen ~/gw-ft/models/plainopen-Q4_K_M.gguf --p
 
 `mlx_lm.tuner.trainer.default_loss` masks `steps <= length`, so every example also trains its first padding token, id 0.
 In Kanana's (Llama 3) vocabulary id 0 is `!`, so a tuned model ends phrases with `!` and repeats it (p ≈ 0.9 after a
-phrase). `train.sh` replaces the loss with `steps < length`. Models tuned with the stock loss (the earlier
-kanana-tuned-kakao, made the same way) carry this bias.
+phrase). `masked_loss.py` counts `steps < length` only, and `train.sh` installs it. Models tuned with the stock loss (the
+earlier kanana-tuned-kakao, made the same way) carry this bias.
+
+`python eval/finetune/check_loss.py ~/gw-ft/train-hf` checks it on a tiny batch built by mlx-lm's own dataset and batcher:
+prompt and padding targets are counted 0 times, every completion target once, and the loss does not move when the
+padding id changes (stock: 52.70 → 70.98 summed loss; fixed: 40.10 → 40.10).
 
 ## Data
 
@@ -60,8 +64,15 @@ accumulation, gradient checkpointing; peak MLX memory 5.7–6.7 GB. Runs 1–3 u
 | 6 plainopen | plain, natural, open end | 1e-5 · 500 | 25.5 | 33.5 | 20.8 | 33.9 | **18.3** | **40.4** | **30.7** |
 | 7 apptext | app, running text only, open end | 1e-5 · 500 | 25.2 | 35.3 | 20.4 | 27.6 | 10.8 | 36.5 | 29.4 |
 | 6 as Q8_0 | | | 24.5 | 33.1 | 24.5 | 36.5 | 17.2 | 40.4 | 30.8 (base Q8_0: 33.1) |
+| 8 plainopen40k | plain, natural, open end, 30k examples (2 cuts per text) | 1e-5 · 1000 | 26.1 | 32.8 | 25.0 | 32.8 | 17.7 | 40.0 | 30.8 |
+| 9 plaincasual | plain, `--mix casual` (casual FineWeb-2 paragraphs, chat questions, reviews), open end, 60% chat without final punctuation | 1e-5 · 700 | 24.5 | 34.4 | 24.1 | 33.9 | 15.6 | 38.9 | 30.6 |
+| 10 apphint | app, `--mix hint`: half mid-line (gap + text after), half window hint (cut where the next word is on screen, distractor lines) | 1e-5 · 700 | 21.4 | 33.8 | 24.1 | 29.2 | 11.3 | 38.7 | 28.9 |
 
 Run 6 on every split: public dev 30.7, holdout 34.2 (base 36.3); private kakao dev 3.4 (base 3.0), holdout 3.3 (base 4.1).
+Run 8 on every split: public dev 30.8, holdout 33.3; private kakao dev 3.3, holdout 2.8.
+
+Casual text needs `fw2_ko_train0.parquet` (FineWeb-2 kor_Hang train shard 000_00000, ODC-By); 0.3% of its paragraphs pass
+the casual filter. Mid-line has 19 dev rows of a few characters each, so one row moves the group by several points.
 
 No run beats the base model. The public sources are shorter and more formal than what people type in a messenger:
 the tuned models close sentences early (`썼어.`, `받았습니다.`) and drift to polite endings in casual chat, and the

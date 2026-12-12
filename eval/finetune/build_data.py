@@ -43,6 +43,9 @@ SHINGLE = 10
 END_NEWLINE = True
 LONG = False
 OPEN_END = False
+HINT = False
+CASUAL = re.compile(r"(ㅋㅋ|ㅎㅎ|ㅠㅠ|했어|거든|잖아|했음|ㄹㅇ|진짜|어때|할래|했지|같아|ㅇㅇ|는데|해야지|었어|았어|줘|할게)")
+FORMAL = re.compile(r"(습니다|십시오|입니다|하였다|이다\.)")
 STRIP_CHAT = 0.0
 CHATBOT_ANSWERS = True
 PREAMBLE = "I am typing on my Mac. My text comes last; before it is some context, which may or may not be relevant.\n\n"
@@ -151,6 +154,12 @@ def kullm(raw, rng):
     for line in open(raw / "nlpai-lab__kullm-v2/kullm-v2.jsonl", encoding="utf-8"):
         r = json.loads(line)
         ins, inp, res = clean(r["instruction"]), clean(r.get("input", "")), clean(r["output"])
+        if HINT and inp and ok(ins, 4, 300) and ok(res, 20, 2000) and len(inp) <= 1200:
+            piece = " ".join(sentences(res)[:rng.randint(1, 3)])
+            if ok(piece, 15):
+                kind = rng.choice(["document", "email", "chat"])
+                out.append({"kind": kind, "app": rng.choice(APPS[kind]), "text": piece, "screen": [ins, inp]})
+            continue
         if ok(ins, 8, 300) and not inp:
             kind = "terminal" if rng.random() < 0.25 else "aiPrompt"
             out.append({"kind": kind, "app": rng.choice(APPS[kind]), "text": ins, "screen": []})
@@ -212,6 +221,59 @@ def fineweb(raw, rng):
         app = rng.choice(APPS[kind if kind != "chat" else "chat"])
         out.append({"kind": kind, "app": app, "text": para, "screen": paras[max(0, i - 2):i]})
     return out
+
+
+def casual(raw, rng, need=40000):
+    """Casual paragraphs (two or more informal markers, no formal endings) from a FineWeb-2 train shard."""
+    import pyarrow.parquet as pq
+    path = raw / "fw2_ko_train0.parquet"
+    if not path.exists():
+        return []
+    out = []
+    f = pq.ParquetFile(path)
+    groups = list(range(f.num_row_groups))
+    rng.shuffle(groups)
+    for g in groups:
+        for doc in f.read_row_group(g, columns=["text"]).column("text").to_pylist():
+            paras = [clean(p) for p in doc.split("\n")]
+            for k, para in enumerate(paras):
+                if ok(para, 15, 300) and len(CASUAL.findall(para)) >= 2 and not FORMAL.search(para):
+                    out.append({"kind": "chat", "app": rng.choice(APPS["chat"]), "text": para,
+                                "screen": [q for q in paras[max(0, k - 2):k] if ok(q, 4, 300)]})
+                    break
+        if len(out) >= need:
+            break
+    return out
+
+
+def hint_examples(item, rng, pool):
+    """App-shaped examples for the mid-line and window-hint groups.
+
+    Mid-line (half): a gap of 1-5 words with the rest of the line after the caret; the completion is the gap and the
+    first words after it, which is what the engine scores (MidLine.swift: candidate + text after vs text after).
+    Hint: the cut sits where the next word also appears on screen (an earlier turn, the instruction's input, an earlier
+    paragraph), with a few unrelated lines mixed into the screen.
+    """
+    words = item["text"].split(" ")
+    if len(words) < 4:
+        return []
+    screen = list(item.get("screen", []))
+    for _ in range(rng.randint(1, 4)):
+        screen.insert(rng.randint(0, len(screen)), rng.choice(pool))
+    item = dict(item, screen=screen)
+    if rng.random() < 0.5 and len(words) >= 5:
+        i = rng.randint(1, len(words) - 3)
+        j = i + rng.randint(1, min(5, len(words) - i - 1))
+        after = " ".join(words[j:])
+        completion = " " + " ".join(words[i:j]) + " " + " ".join(words[j:j + 6])
+        return [{"prompt": app_prompt(item, " ".join(words[:i]), after[:200], rng), "completion": completion}]
+    seen = norm(" ".join(item.get("screen", [])))
+    hits = [i for i in range(1, len(words) - 1) if len(re.sub(r"\W", "", words[i])) >= 2
+            and re.sub(r"\W", "", words[i]) in seen]
+    i = rng.choice(hits) if hits else rng.randrange(len(words) - 2)
+    j = min(len(words) - 1, i + rng.randint(3, 8))
+    completion = (" " if i else "") + " ".join(words[i:j])
+    return [{"prompt": app_prompt(item, " ".join(words[:i]), "", rng), "completion": completion}]
 
 
 def date_line(rng):
@@ -276,7 +338,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--format", choices=["app", "plain"], default="app")
     ap.add_argument("--size", type=int, default=20000, help="training examples")
-    ap.add_argument("--mix", choices=["default", "chat", "natural", "text"], default="default",
+    ap.add_argument("--mix", choices=["default", "chat", "natural", "text", "casual", "hint"], default="default",
                     help="natural: fewer questions (no chatbot answers, fewer instructions), more running text")
     ap.add_argument("--open-end", action="store_true",
                     help="completions stop at least one word before the end of the text (no learning to close)")
@@ -289,8 +351,11 @@ def main():
     rng = random.Random(args.seed)
     global END_NEWLINE, CHATBOT_ANSWERS, LONG, STRIP_CHAT
     LONG, STRIP_CHAT = args.long, args.strip_chat
-    global OPEN_END
+    global OPEN_END, HINT
     OPEN_END = args.open_end
+    HINT = args.mix == "hint"
+    if args.mix in ("casual", "hint"):
+        CHATBOT_ANSWERS = False
     END_NEWLINE = not args.no_end_newline
     CHATBOT_ANSWERS = args.mix != "natural"
     raw = Path(args.raw)
@@ -303,16 +368,24 @@ def main():
     if args.mix == "natural":
         weights = {"chatbot": 0.12, "wos": 0.22, "nsmc": 0.08, "kullm": 0.15, "safe_conv": 0.03, "petitions": 0.12,
                    "fineweb": 0.28}
+    if args.mix == "casual":  # messenger-like: casual web paragraphs, chat questions, reviews
+        weights = {"chatbot": 0.25, "wos": 0.1, "nsmc": 0.15, "kullm": 0.05, "safe_conv": 0.0, "petitions": 0.0,
+                   "fineweb": 0.0, "casual": 0.45}
+    if args.mix == "hint":  # mid-line and window-hint examples (app format)
+        weights = {"chatbot": 0.0, "wos": 0.35, "nsmc": 0.0, "kullm": 0.25, "safe_conv": 0.0, "petitions": 0.1,
+                   "fineweb": 0.2, "casual": 0.1}
     if args.mix == "text":  # running text only: no dialogue turns or reviews
         weights = {"chatbot": 0.0, "wos": 0.0, "nsmc": 0.0, "kullm": 0.3, "safe_conv": 0.05, "petitions": 0.2,
                    "fineweb": 0.45}
     loaders = {"chatbot": chatbot, "wos": wos, "nsmc": nsmc, "kullm": kullm, "safe_conv": safe_conv,
-               "petitions": petitions, "fineweb": fineweb}
+               "petitions": petitions, "fineweb": fineweb, "casual": casual}
     banned = golden_shingles()
     stats = {"format": args.format, "mix": args.mix, "sources": {}}
     picked = []
     need = int((args.size * 1.05) / args.cuts) + 1
     for name, load in loaders.items():
+        if not weights.get(name):
+            continue
         items = load(raw, rng)
         kept = []
         for it in items:
@@ -325,7 +398,11 @@ def main():
         stats["sources"][name] = {"loaded": len(items), "after_golden_filter": len(kept), "used": len(take)}
         picked += take
     rng.shuffle(picked)
-    data = [ex for it in picked for ex in examples(it, args.format, rng, args.cuts)]
+    if HINT:
+        pool = [" ".join(it["text"].split(" ")[:rng.randint(1, 4)]) for it in rng.sample(picked, min(3000, len(picked)))]
+        data = [ex for it in picked for _ in range(args.cuts) for ex in hint_examples(it, rng, pool)]
+    else:
+        data = [ex for it in picked for ex in examples(it, args.format, rng, args.cuts)]
     rng.shuffle(data)
     n_valid = max(200, len(data) // 40)
     out = Path(args.out)

@@ -45,30 +45,16 @@ free_pct() { memory_pressure | awk -F': ' '/free percentage/ {gsub("%","",$2); p
 until [ "$(free_pct)" -ge 25 ]; do echo "waiting: free $(free_pct)%" >> "$RUN/memory.log"; sleep 180; done
 echo "start free $(free_pct)%" >> "$RUN/memory.log"
 start=$(date +%s)
-python3 - "$TRAIN_HF" "$DATA" "$RUN" "$ITERS" "$BATCH" "$LAYERS" "$LR" "${MEM_GB:-11}" "${ACCUM:-2}" > "$RUN/train.log" 2>&1 <<'PY' &
+python3 - "$TRAIN_HF" "$DATA" "$RUN" "$ITERS" "$BATCH" "$LAYERS" "$LR" "${MEM_GB:-11}" "${ACCUM:-2}" "$(cd "$(dirname "$0")" && pwd)" > "$RUN/train.log" 2>&1 <<'PY' &
 import sys
 import mlx.core as mx
-model, data, run, iters, batch, layers, lr, mem, accum = sys.argv[1:]
+model, data, run, iters, batch, layers, lr, mem, accum, here = sys.argv[1:]
 mx.set_memory_limit(int(float(mem) * 2**30))
 mx.set_cache_limit(2 * 2**30)
-from functools import partial
-import mlx.nn as nn
+sys.path.insert(0, here)
+import masked_loss  # mlx-lm 0.29 also trains the padding token after each example; see the module
+masked_loss.install()
 from mlx_lm import lora
-from mlx_lm.tuner import trainer
-
-# mlx-lm 0.29's default_loss masks steps <= length, which also trains the first padding token (id 0, "!" in
-# Kanana's vocabulary) after every example: the tuned model then ends every suggestion with "!!!". Mask < length.
-def loss(model, batch, lengths):
-    inputs, targets = batch[:, :-1], batch[:, 1:]
-    logits = model(inputs)
-    steps = mx.arange(1, targets.shape[1] + 1)
-    mask = mx.logical_and(steps >= lengths[:, 0:1], steps < lengths[:, 1:])
-    ce = nn.losses.cross_entropy(logits, targets) * mask
-    ntoks = mask.sum()
-    return ce.astype(mx.float32).sum() / ntoks, ntoks
-
-lora.train = partial(trainer.train, loss=loss)
-lora.evaluate = partial(trainer.evaluate, loss=loss)
 sys.argv = ["mlx_lm.lora", "--model", model, "--train", "--data", data, "--mask-prompt", "-c", run + "/config.yaml",
             "--iters", iters, "--batch-size", batch, "--num-layers", layers, "--learning-rate", lr,
             "--grad-checkpoint", "--grad-accumulation-steps", accum,
