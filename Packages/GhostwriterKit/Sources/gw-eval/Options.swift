@@ -43,6 +43,9 @@ struct Options {
     var draft = false
     var tuning = SearchTuning()
     var typingSpeed: Double?
+    /// With --typing: before a row's first request, stage the prompt the field had this many characters earlier,
+    /// as the app does when a field gets the focus. The staging is timed apart from the requests.
+    var prewarmCharacters: Int?
     var engineMode: EngineMode?
     var firstShown = false
     var engine = EngineConfig()
@@ -71,12 +74,13 @@ struct Options {
 
     static let usage = """
         usage: gw-eval --set <jsonl> [--model <gguf>] [--variant <name>] [--beams N] [--top-k N] [--max-words N (inline: medium length, draft: 80)]
-                       [--length-penalty X] [--floor X] [--confidence X] [--midline-confidence X] [--early-stop X] [--confidence-cut P] [--narrow-after N] [--narrow-stop P]
+                       [--length-penalty X] [--floor X] [--confidence X] [--midline-confidence X] [--early-stop X] [--confidence-cut P] [--narrow-after N] [--narrow-stop P] [--narrow-alternatives N (0)] [--narrow-alternative-steps K]
                        [--midline-bonus X] [--midline-margin X] [--midline-tokens N] [--midline-candidates N] [--no-echo-guard]
                        [--midline-beams N (0: as --beams)]
                        [--limit N] [--no-warm] [--no-after-section] [--no-screen] [--reverse-screen] [--screen-tokens N] [--total-tokens N] [--before-slack N] [--prompt standard|bare|no-preamble|no-environment] [--no-stop-strings] [--mode inline|draft] [--verbose] [--json out.json]
                        [--verify-model <gguf>]   (a larger model with the same tokenizer ranks --model's end-of-line candidates)
                        [--verify-tokens N]   (with --verify-model: at most N tokens in its decode, new prompt tokens included; the rest keep --model's probability)
+                       [--context N (4096)]   (context size in tokens, which sets the size of the KV cache; a prompt keeps at most N - 512)
                        [--first-shown]   (score the first suggestion streamed, not the final one)
                        [--choices K (1)]     (keep K distinct choices (a different first word each) per suggestion in --json;
                                               with --typing, the choice in place i costs i extra key presses)
@@ -86,6 +90,8 @@ struct Options {
                gw-eval --score --set <jsonl> [--model <gguf>] [--limit N] [--json out.json]   (bits per character of the truth)
                gw-eval --typing --set <jsonl> [--model <gguf>] [--limit N] [--json out.json]  (keystrokes saved when typing the truth)
                        [--typing-speed <characters per second>]   (suggestions that arrive after the next keystroke are late)
+                       [--prewarm] [--prewarm-typed N (5)]   (stage each row's prompt as it was N characters earlier before its first request,
+                                                              as the app does when a field gets the focus; timed apart)
                        [--engine continuous|economy|oneshot]   (clocked keystrokes through the engine's suggestion stream)
                        [--read-lag <ms>]   (with --engine continuous|economy: typed text reaches the engine, and new suggestions the screen, at the field read)
                        [--final-only]   (show only finished searches, none of the text streamed before)
@@ -191,6 +197,11 @@ struct Options {
                 let x: Double = try number(flag)
                 guard x > 0 else { throw UsageError("--typing-speed must be above 0") }
                 options.typingSpeed = x
+            case "--prewarm": options.prewarmCharacters = 5
+            case "--prewarm-typed":
+                let x: Int = try number(flag)
+                guard x >= 0 else { throw UsageError("--prewarm-typed must be 0 or more") }
+                options.prewarmCharacters = x
             case "--engine":
                 let name = try value(flag)
                 guard let mode = EngineMode(rawValue: name) else { throw UsageError("unknown engine \(name)") }
@@ -220,6 +231,10 @@ struct Options {
                 let x: Int = try number(flag)
                 guard x > 0 else { throw UsageError("--swap-at must be above 0") }
                 options.swapAt = x
+            case "--context":
+                let x: Int = try number(flag)
+                guard x >= 1024 else { throw UsageError("--context must be 1024 or more") }
+                options.engine.contextSize = x
             case "--staging-chunk":
                 let x: Int = try number(flag)
                 guard x > 0 else { throw UsageError("--staging-chunk must be above 0") }
@@ -253,6 +268,14 @@ struct Options {
             case "--narrow-after":
                 let x: Int = try number(flag)
                 overrides.append { $0.narrowAfterSteps = x < 0 ? nil : x }
+            case "--narrow-alternatives":
+                let x: Int = try number(flag)
+                guard x >= 0 else { throw UsageError("--narrow-alternatives must be 0 or more") }
+                overrides.append { $0.narrowedAlternatives = x }
+            case "--narrow-alternative-steps":
+                let x: Int = try number(flag)
+                guard x >= 0 else { throw UsageError("--narrow-alternative-steps must be 0 or more") }
+                overrides.append { $0.narrowedAlternateSteps = x }
             case "--narrow-stop":
                 let x: Double = try number(flag)
                 overrides.append { $0.narrowedStopProbability = x }

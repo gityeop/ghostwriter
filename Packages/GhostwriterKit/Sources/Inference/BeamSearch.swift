@@ -20,6 +20,10 @@ struct Beam {
     var probabilitySum = 0.0
     var probabilityCount = 0
     var pendingSentenceEnd = false
+    /// A beam kept beside the single narrowed one only until the word it is in is complete, as another choice.
+    var isAlternate = false
+    /// Steps the beam has run as an alternate.
+    var alternateSteps = 0
 
     var meanProbability: Double { probabilityCount > 0 ? probabilitySum / Double(probabilityCount) : 0 }
 
@@ -81,6 +85,7 @@ final class BeamSearch {
     private var nextParkedID = 0
     private var parkRequested = false
     private var expanding: Set<Int32> = []
+    private var alternatesChosen = false
 
     private static let constrainedListLimit = 4096
     private static let draftMinimumWords = 8.0
@@ -202,6 +207,11 @@ final class BeamSearch {
                 session.releaseSequence(beam.sequence)
             }
         }
+        // The typed text followed an alternate, not the narrowed beam: that alternate carries on in its place.
+        if !carried.isEmpty, carried.allSatisfy(\.isAlternate),
+           let best = carried.indices.max(by: { score(carried[$0].path) < score(carried[$1].path) }) {
+            carried[best].isAlternate = false
+        }
         pending = carried
         var revived: [ParkedBeam] = []
         let previouslyParked = parked
@@ -314,6 +324,20 @@ final class BeamSearch {
     private func select(_ candidates: [Beam], parents: [Beam]) throws {
         let ranked = candidates.sorted { score($0.path) > score($1.path) }
         var next = Array(ranked.prefix(isNarrowed ? 1 : width))
+        if isNarrowed, request.tuning.narrowedAlternatives > 0 {
+            let limit = min(request.tuning.narrowedAlternatives, width - 1)
+            let main = ranked.first { !$0.isAlternate }
+            var alternates = ranked.filter(\.isAlternate)
+            if !alternatesChosen {
+                alternatesChosen = true
+                alternates = ranked.filter { !$0.isAlternate }.dropFirst().prefix(limit).map {
+                    var beam = $0
+                    beam.isAlternate = true
+                    return beam
+                }
+            }
+            next = (main.map { [$0] } ?? []) + alternates.prefix(limit)
+        }
         let parkedSequences = Set(parked.map(\.beam.sequence))
         var claimed = Set<Int32>()
         var copies: [Int] = []
@@ -373,10 +397,18 @@ final class BeamSearch {
         let bestProbability = exp(Double(best.logit - normalizer))
         let ratio = request.textAfter.isEmpty ? request.tuning.confidenceRatio : request.tuning.midLineConfidenceRatio
         let losesConfidence = beam.probabilityCount > 0 && bestProbability < ratio * beam.meanProbability
-        let narrowedUnsure = isNarrowed && bestProbability < request.tuning.narrowedStopProbability
+        let narrowedUnsure = isNarrowed && !beam.isAlternate && bestProbability < request.tuning.narrowedStopProbability
         if inline, losesConfidence || narrowedUnsure {
             finish(beam, trim: continuesWord(best.token))
             return
+        }
+        if beam.isAlternate {
+            if TextRules.hasWordCharacter(text(of: beam)), !continuesWord(best.token) {
+                finish(beam, trim: false)
+                return
+            }
+            // Still inside its word when its steps run out: dropped, a cut word is no choice.
+            if let limit = request.tuning.narrowedAlternateSteps, beam.alternateSteps >= limit { return }
         }
         if beam.pendingSentenceEnd, vocabulary.isEndOfGeneration(best.token) || startsWithWhitespace(best.token) {
             finish(beam, trim: false)
@@ -385,7 +417,7 @@ final class BeamSearch {
         var parentFinished = false
         var kept = 0
         let floor = inline ? request.tuning.probabilityFloor : 0
-        for (rank, option) in ranked.enumerated() where kept < topK {
+        for (rank, option) in ranked.enumerated() where kept < (beam.isAlternate ? 1 : topK) {
             let logprob = Double(option.logit - normalizer)
             if rank > 0, exp(logprob) < floor { break }
             let token = option.token
@@ -412,6 +444,7 @@ final class BeamSearch {
             var child = beam.extended(with: token, piece: piece, logprob: logprob, parent: parent)
             child.probabilitySum += exp(logprob)
             child.probabilityCount += 1
+            if beam.isAlternate { child.alternateSteps += 1 }
             guard admit(&child, parent: beam, parentFinished: &parentFinished) else { continue }
             children.append(child)
             kept += 1

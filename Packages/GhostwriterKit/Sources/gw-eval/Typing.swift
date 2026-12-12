@@ -86,6 +86,8 @@ struct TypingResult: Encodable {
     var rerankMilliseconds: [Double] = []
     var verifyMilliseconds: [Double] = []
     var verifyTokens: [Int] = []
+    /// Time of the staging before the row's first request (--prewarm); not part of `milliseconds`.
+    var prewarmMilliseconds: Double?
 }
 
 /// Each row starts with the cache holding the prompt from one keystroke earlier, as when typing without pause.
@@ -101,11 +103,19 @@ func simulateTyping(_ options: Options, set: URL) async throws {
     for row in rows {
         let target = Array(folded(row.truth ?? ""))
         await suggester.reset()
-        if interval != nil { try await suggester.prewarm(for: row, before: String(row.before.dropLast())) }
+        var prewarmed: Double?
+        if interval != nil {
+            try await suggester.prewarm(for: row, before: String(row.before.dropLast()))
+        } else if let typed = options.prewarmCharacters {
+            let started = ContinuousClock.now
+            try await suggester.prewarm(for: row, before: String(row.before.dropLast(typed)))
+            prewarmed = milliseconds(since: started)
+        }
         var result = TypingResult(
             id: row.id, lang: language(of: row), kind: row.kind, source: row.source,
             characters: target.count, keystrokes: 0, requests: 0, shown: 0, used: 0, milliseconds: [], late: interval.map { _ in 0 }
         )
+        result.prewarmMilliseconds = prewarmed
         var typed = 0
         var suggestion: [String] = []
         var suggestionUsed = false

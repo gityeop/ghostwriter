@@ -154,3 +154,124 @@ asked for more often.
 - Measure narrowing in the continuous engine (`--engine continuous`, beam reuse and parking), which the app uses.
 - The 2.1B with `--narrow-after 1` is 2.5 times faster at the same dev score; worth its own hold-out run.
 - Layer dropping with recovery training on round 4's public data, only if the 8B must get below 100 ms.
+
+# Round 5b: alternates, prewarm, the continuous engine, memory
+
+Same branch. New flags, all off by default: `--narrow-alternatives N`, `--narrow-alternative-steps K`, `--prewarm`
+(`--prewarm-typed N`), `--context N`. Times below were measured back to back on 2026-12-12 between 22:00 and 22:40
+at load 2 to 8; a run made while the Mac was busy was repeated.
+
+## 1. Winning back the choices narrowing drops (dev, 8B Q4_K_M)
+
+`--narrow-alternatives N` keeps the next N beams beside the single narrowed one, each only until the word it is in
+is complete; `--narrow-alternative-steps K` drops one that is still inside its word K steps after the narrowing.
+
+| setting | saved | first word | hit@3 | typing p50 |
+|---|---|---|---|---|
+| 8B defaults (round 3) | 35.3 | 23.5 | 34.7 | 322 |
+| `--narrow-after 1` | 35.6 | 21.2 | 24.7 | 102 |
+| + 1 alternate | 36.6 | 22.4 | 28.8 | 146 |
+| + 2 alternates | 36.4 | 22.9 | 31.2 | 146 to 163 |
+| + 3 / 5 alternates | 36.7 / 36.8 | 22.9 / 22.9 | 32.9 / 31.2 | 169 / 178 |
+| + 2 alternates, `--max-words 3` | 36.8 | 22.9 | 31.2 | 163 |
+| + 5 alternates, 0 more steps | 35.4 | 22.4 | 29.4 | 139 |
+| + 2 / 5 alternates, 1 more step | 35.7 / 36.0 | 22.9 / 22.9 | 30.0 / 31.2 | 151 / 162 |
+| `--narrow-after 2 --max-words 3` | 36.2 | 23.5 | 28.8 | 140 |
+| `--narrow-after 2 --max-words 3`, 5 alternates, 0 more steps | 35.3 | 24.1 | 34.1 | 177 |
+
+Alternates bring back most of the first word and hit@3, evenly over the bundles (chat hit@3 23 to 35, axhint 48 to
+58, form 27 to 40, work unchanged), and the unlimited ones add about a point of saved keystrokes. They are not free:
+a second live beam turns a 22 ms step into a 34 ms one and the search runs until the alternates end. Under 150 ms
+they do no better than narrowing one step later (`--narrow-after 2 --max-words 3`). Two variants were dropped:
+alternates that end with the narrowed beam (saved 35.5, the gain is gone) and one alternate per parent beam
+(hit@3 29.4 against 31.2, slower).
+
+## 2. Prewarm: the first request of a row
+
+The app already stages the prompt of the focused field (`CompletionEngine.stage`); the typing run did not.
+`--prewarm` stages each row's prompt as it was 5 characters earlier before the first request and times it apart.
+
+| dev typing run | p50 | p90 | first request p50 | the staging itself |
+|---|---|---|---|---|
+| 2.1B defaults | 87 | 167 | 152 | |
+| 2.1B defaults, `--prewarm` | 77 | 145 | 77 | 88 |
+| 8B Q4_K_M `--narrow-after 1` | 105 | 361 | 429 | |
+| 8B Q4_K_M `--narrow-after 1 --prewarm` | 106 | 202 | 124 | 328 |
+| 8B Q3_K_M `--narrow-after 1` | 106 | 321 | 375 | |
+| 8B Q3_K_M `--narrow-after 1 --prewarm` | 92 | 184 | 114 | 276 |
+
+With the prompt staged the 8B's p90 falls from 320 to 360 ms to 180 to 200 ms. The staging costs the 8B about
+300 ms for a golden-set prompt (60 to 222 tokens; it reads 340 to 400 tokens a second, the 2.1B about 1,300). At
+that rate a full 1,700-token prompt would take the 8B 4 to 5 s to stage and the 2.1B about 1.3 s.
+
+## 3. The continuous engine (the app's path)
+
+`--typing --engine continuous --typing-speed 6` on dev: the suggestion stream with beam reuse, on a clock of 6
+characters a second. `late` is the share of waits longer than one keystroke, `ready100` the share of keystrokes with
+a suggestion within 100 ms.
+
+| | saved | wait p50 | wait p95 | late | ready100 | GPU busy | words shown |
+|---|---|---|---|---|---|---|---|
+| 2.1B defaults | 30.5 | 30 | 306 | 7.3% | 97.6% | 18% | 2.17 |
+| 2.1B `--narrow-after 1` | 30.6 | 42 | 374 | 28.3% | 81.4% | 21% | 1.43 |
+| 8B Q3_K_M defaults | 33.9 | 84 | 380 | 16.1% | 84.0% | 47% | 1.63 |
+| 8B Q3_K_M `--narrow-after 1` | 34.0 | 93 | 481 | 31.8% | 71.5% | 46% | 1.36 |
+| 8B Q3_K_M `--narrow-after 2 --max-words 3` | 32.9 | 114 | 626 | 32.8% | 67.2% | 56% | 1.28 |
+| 8B Q3_K_M `--narrow-after 1`, 5 alternates, 0 more steps | 32.3 | 103 | 500 | 26.9% | 67.2% | 58% | 1.23 |
+
+The one-shot result does not carry over. In the continuous engine the beams of the last keystroke are reused, so
+the 8B with its defaults already waits 84 ms at the median, and narrowing makes it worse: suggestions get shorter,
+run out sooner and a new one is late twice as often. The 8B keeps its gain there (+3.4 saved against the 2.1B) but
+is late for 16% of the waits against 7%, and keeps the GPU busy 47% of the time against 18%.
+Narrowing is for the one-shot path (`complete`), not for the suggestion stream.
+
+## 4. Memory
+
+Resident memory of gw-eval with the app's engine settings (model mapped from disk, KV cache for 4,096 tokens,
+logits and beam buffers), `/usr/bin/time -l`:
+
+| | file | resident | of which not the model file |
+|---|---|---|---|
+| 2.1B Q4_K_M | 1.39 GB | 2.16 GB | 0.86 GB |
+| 8B Q4_K_M | 4.92 GB | 5.56 GB | 0.87 GB |
+| 8B Q3_K_M | 4.02 GB | 4.68 GB | 0.87 GB |
+| 8B Q3_K_M, `--context 2304` | | 4.56 GB | 0.64 GB |
+| 8B Q3_K_M, `--context 1536` | | 4.46 GB | 0.53 GB |
+| 2.1B Q4_K_M, `--context 2304` | | 1.93 GB | 0.63 GB |
+| 2.1B drafting + 8B Q3_K_M verifying | | 6.80 GB | 1.53 GB |
+
+A smaller context saves 0.1 to 0.3 GB and changes no score on the golden set, whose prompts are at most 222 tokens;
+`--total-tokens 1000` and `--total-tokens 700 --screen-tokens 300` change nothing there either, so this set cannot
+show what a shorter prompt costs on a full screen. Below 3,912 tokens (two 1,700-token prompts and the reserve) a new
+prompt no longer fits beside the cached one and is decoded in place.
+
+## 5. Finalist: 8B Q3_K_M `--narrow-after 1` (hold-out and kakao run once)
+
+| | public dev | public holdout | kakao dev | kakao holdout | resident | typing p50 / p90 | first request |
+|---|---|---|---|---|---|---|---|
+| 2.1B Q4_K_M defaults | 31.3 | 36.3 | 3.0 | 4.1 | 2.16 GB | 87 / 167 | 152 |
+| 2.1B Q4_K_M `--narrow-after 1` | 31.7 | | | | 2.16 GB | 33 / 93 | 108 |
+| 8B Q4_K_M defaults (round 3) | 35.3 | 39.4 | 4.2 | 4.2 | 5.56 GB | 322 / 625 | 577 |
+| 8B Q4_K_M `--narrow-after 1` (round 5) | 35.6 | 41.2 | 3.7 | 4.5 | 5.56 GB | 105 / 361 | 429 |
+| 8B Q3_K_M defaults | 36.1 | | | | 4.68 GB | 257 / 504 | 463 |
+| **8B Q3_K_M `--narrow-after 1`** | 35.6 | 40.2 | 3.6 | 3.7 | 4.68 GB | 106 / 321 | 375 |
+| 8B Q3_K_M `--narrow-after 2 --max-words 3` | 36.6 | | | | 4.68 GB | 137 / 383 | 409 |
+| 8B Q3_K_M `--narrow-after 1`, 5 alternates, 0 more steps | 36.4 | | | | 4.68 GB | 133 / 351 | 392 |
+
+```
+name                       saved first useful hit3 | typing p50 / p95
+r5b-8bq3-na1 (dev)          35.6  24.7  41.1  27.1 | 141 / 554   (busy Mac; 106 when quiet)
+r5b-8bq3-na1-holdout        40.2  21.6  41.8  23.0 | 117 / 468
+```
+
+The Q3_K_M file keeps the dev score and the speed and saves 0.9 GB, but on hold-out it is a point under the
+Q4_K_M (40.2 against 41.2) and on kakao hold-out it falls under the 2.1B (3.7 against 4.1; 60 rows, so about one
+row's worth). Against staying on the 2.1B: about +4 points of saved keystrokes on public text for 2.5 GB more
+memory, a first request 2.5 times slower, and in the app's engine twice as many late suggestions.
+
+## Next
+
+- The app's path is the continuous engine: tune the 8B there (wait and late, not one-shot p50), starting from its
+  defaults.
+- A shorter staged prompt for the 8B: at 340 to 400 tokens a second a full-screen prompt takes seconds to read.
+- Alternates in the continuous engine as parked beams instead of live ones, so they cost no step.

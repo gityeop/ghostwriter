@@ -33,6 +33,11 @@ public struct SearchTuning: Sendable, Hashable {
     public var midLineConfidenceRatio: Double = 0.7
     public var narrowAfterSteps: Int?
     public var narrowedStopProbability: Double = 0.3
+    /// The next best beams kept beside the single narrowed one, each only until the word it is in is complete,
+    /// so the suggestion still comes with other first words to choose from. 0 keeps none.
+    public var narrowedAlternatives = 0
+    /// Steps an alternate may run after the narrowing; one still inside its word then is dropped. nil has no limit.
+    public var narrowedAlternateSteps: Int?
     public var maxCandidates: Int = 6
     public var earlyStopMargin: Double? = 0
     public var midLineContextTokens: Int = 1
