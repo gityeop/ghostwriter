@@ -124,8 +124,13 @@ final class LlamaContext: DecodeContext {
         params.n_threads = Int32(config.threads)
         params.n_threads_batch = Int32(config.batchThreads)
         params.flash_attn_type = config.flashAttention ? LLAMA_FLASH_ATTN_TYPE_AUTO : LLAMA_FLASH_ATTN_TYPE_DISABLED
-        params.type_k = GGML_TYPE_F16
-        params.type_v = GGML_TYPE_F16
+        let cacheType = switch config.cacheType {
+        case .f16: GGML_TYPE_F16
+        case .q8_0: GGML_TYPE_Q8_0
+        case .q4_0: GGML_TYPE_Q4_0
+        }
+        params.type_k = cacheType
+        params.type_v = cacheType
         params.swa_full = true
         params.kv_unified = true
         params.no_perf = true

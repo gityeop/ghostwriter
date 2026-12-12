@@ -81,6 +81,8 @@ struct Options {
                        [--verify-model <gguf>]   (a larger model with the same tokenizer ranks --model's end-of-line candidates)
                        [--verify-tokens N]   (with --verify-model: at most N tokens in its decode, new prompt tokens included; the rest keep --model's probability)
                        [--context N (4096)]   (context size in tokens, which sets the size of the KV cache; a prompt keeps at most N - 512)
+                       [--micro-batch N (512; 256 under 20 GB of memory)]   (tokens per GPU pass; sets the size of the compute buffers)
+                       [--kv-type f16|q8_0|q4_0 (f16)]   (number format of the KV cache; the quantized ones need Flash Attention)
                        [--first-shown]   (score the first suggestion streamed, not the final one)
                        [--choices K (1)]     (keep K distinct choices (a different first word each) per suggestion in --json;
                                               with --typing, the choice in place i costs i extra key presses)
@@ -235,6 +237,14 @@ struct Options {
                 let x: Int = try number(flag)
                 guard x >= 1024 else { throw UsageError("--context must be 1024 or more") }
                 options.engine.contextSize = x
+            case "--micro-batch":
+                let x: Int = try number(flag)
+                guard x > 0 else { throw UsageError("--micro-batch must be above 0") }
+                options.engine.microBatchSize = x
+            case "--kv-type":
+                let name = try value(flag)
+                guard let type = EngineConfig.CacheType(rawValue: name) else { throw UsageError("--kv-type takes f16, q8_0 or q4_0") }
+                options.engine.cacheType = type
             case "--staging-chunk":
                 let x: Int = try number(flag)
                 guard x > 0 else { throw UsageError("--staging-chunk must be above 0") }

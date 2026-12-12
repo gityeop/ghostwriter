@@ -9,6 +9,12 @@ public struct EngineConfig: Sendable, Hashable {
     public var batchThreads: Int = 4
     public var gpuLayers: Int = -1
     public var flashAttention: Bool = true
+    /// Number format of the KV cache. The quantized ones need Flash Attention; with it off the context is not created.
+    public var cacheType: CacheType = .f16
+
+    public enum CacheType: String, Sendable, Hashable, CaseIterable {
+        case f16, q8_0, q4_0
+    }
     /// Prompt tokens decoded per unit while staging a prompt (`CompletionEngine.stage`) as the user types (a
     /// request arrived within the last second). A keystroke waits for at most the unit in progress, since Metal
     /// does not stop a running decode; smaller units cost keystrokes less and stage more slowly. Idle, staging
