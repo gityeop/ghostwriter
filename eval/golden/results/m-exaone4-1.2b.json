@@ -1,0 +1,2022 @@
+{
+ "name": "m-exaone4-1.2b",
+ "set": "golden.jsonl",
+ "golden": "8e29d1ca50ed",
+ "flags": [],
+ "summary": {
+  "agent/dev": {
+   "rows": 15,
+   "saved": 0.0833,
+   "firstWord": 0.0667,
+   "useful": 0.0957,
+   "coldP50": 182.1463,
+   "coldP95": 267.9571,
+   "typingP50": 81.2602,
+   "typingP95": 250.8608,
+   "distinct3": 0.6778,
+   "hit1": 0.0667,
+   "hit2": 0.1333,
+   "hit3": 0.1333
+  },
+  "axhint/dev": {
+   "rows": 31,
+   "saved": 0.2012,
+   "firstWord": 0.0968,
+   "useful": 0.2414,
+   "coldP50": 279.3292,
+   "coldP95": 560.8865,
+   "typingP50": 74.3974,
+   "typingP95": 229.3649,
+   "distinct3": 0.6774,
+   "hit1": 0.0968,
+   "hit2": 0.0968,
+   "hit3": 0.0968
+  },
+  "chat/dev": {
+   "rows": 48,
+   "saved": 0.0435,
+   "firstWord": 0.0417,
+   "useful": 0.0928,
+   "coldP50": 257.3787,
+   "coldP95": 627.3801,
+   "typingP50": 105.1284,
+   "typingP95": 421.898,
+   "distinct3": 0.6701,
+   "hit1": 0.0417,
+   "hit2": 0.0417,
+   "hit3": 0.0417
+  },
+  "dev": {
+   "rows": 170,
+   "saved": 0.1164,
+   "firstWord": 0.0529,
+   "useful": 0.1466,
+   "coldP50": 225.494,
+   "coldP95": 563.6876,
+   "typingP50": 90.1012,
+   "typingP95": 306.4155,
+   "distinct3": 0.6998,
+   "hit1": 0.0529,
+   "hit2": 0.0647,
+   "hit3": 0.0765
+  },
+  "form/dev": {
+   "rows": 15,
+   "saved": 0.0938,
+   "firstWord": 0.0667,
+   "useful": 0.1154,
+   "coldP50": 148.7916,
+   "coldP95": 225.988,
+   "typingP50": 77.8322,
+   "typingP95": 223.46,
+   "distinct3": 0.7111,
+   "hit1": 0.0667,
+   "hit2": 0.0667,
+   "hit3": 0.1333
+  },
+  "lang:en/dev": {
+   "rows": 33,
+   "saved": 0.1881,
+   "firstWord": 0.1212,
+   "useful": 0.2465,
+   "coldP50": 183.113,
+   "coldP95": 341.0933,
+   "typingP50": 49.4383,
+   "typingP95": 170.4054,
+   "distinct3": 0.7581,
+   "hit1": 0.1212,
+   "hit2": 0.1818,
+   "hit3": 0.2424
+  },
+  "lang:ko/dev": {
+   "rows": 137,
+   "saved": 0.0814,
+   "firstWord": 0.0365,
+   "useful": 0.1184,
+   "coldP50": 248.4391,
+   "coldP95": 564.6276,
+   "typingP50": 107.5524,
+   "typingP95": 336.203,
+   "distinct3": 0.6859,
+   "hit1": 0.0365,
+   "hit2": 0.0365,
+   "hit3": 0.0365
+  },
+  "midline/dev": {
+   "rows": 19,
+   "saved": 0.0806,
+   "firstWord": 0.0,
+   "useful": 0.1294,
+   "coldP50": 199.089,
+   "coldP95": 526.6457,
+   "typingP50": 66.0868,
+   "typingP95": 210.0303,
+   "distinct3": 0.8667,
+   "hit1": 0.0,
+   "hit2": 0.0,
+   "hit3": 0.0
+  },
+  "work/dev": {
+   "rows": 42,
+   "saved": 0.1432,
+   "firstWord": 0.0476,
+   "useful": 0.1753,
+   "coldP50": 191.6048,
+   "coldP95": 561.2777,
+   "typingP50": 110.1038,
+   "typingP95": 426.1751,
+   "distinct3": 0.7143,
+   "hit1": 0.0476,
+   "hit2": 0.0714,
+   "hit3": 0.0952
+  }
+ },
+ "rows": [
+  {
+   "id": "kh-001",
+   "completion": "오늘 저녁에 뭐 먹을래?",
+   "choices": [
+    "오늘 저녁에 뭐 먹을래?",
+    "알고 있어."
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 515.7
+  },
+  {
+   "id": "kh-003",
+   "completion": "오늘",
+   "choices": [
+    "오늘"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 193.3
+  },
+  {
+   "id": "kh-004",
+   "completion": "9:00",
+   "choices": [
+    "9:00",
+    "알고 있어요.",
+    "맞는 것 같아"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 262.1
+  },
+  {
+   "id": "kh-006",
+   "completion": "2026년 2026년 11월",
+   "choices": [
+    "2026년 2026년 11월"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 641.2
+  },
+  {
+   "id": "kh-008",
+   "completion": "시간 되기",
+   "choices": [
+    "시간 되기",
+    "좋은 사람",
+    "가능"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 226.9
+  },
+  {
+   "id": "kh-009",
+   "completion": "2026년 2026년 2026",
+   "choices": [
+    "2026년 2026년 2026",
+    "다음과 같이:",
+    "9:00"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 598.1
+  },
+  {
+   "id": "kh-010",
+   "completion": "더 좋은 것",
+   "choices": [
+    "더 좋은 것"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 202.1
+  },
+  {
+   "id": "kh-013",
+   "completion": "그 책을 다 읽었다기",
+   "choices": [
+    "그 책을 다 읽었다기"
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 323.9
+  },
+  {
+   "id": "kh-014",
+   "completion": "보는 사람",
+   "choices": [
+    "보는 사람",
+    "보기",
+    "받았다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 195.1
+  },
+  {
+   "id": "kh-015",
+   "completion": "먹어",
+   "choices": [
+    "먹어",
+    "먹고",
+    "먹어요."
+   ],
+   "firstWord": true,
+   "saved": 1,
+   "coldMilliseconds": 177.5
+  },
+  {
+   "id": "kh-016",
+   "completion": "것 같은데",
+   "choices": [
+    "것 같은데",
+    "것도 있다.",
+    "거 맞아."
+   ],
+   "firstWord": false,
+   "saved": 2,
+   "coldMilliseconds": 260.0
+  },
+  {
+   "id": "kh-017",
+   "completion": "않고",
+   "choices": [
+    "않고",
+    "말고",
+    "말 것."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 225.0
+  },
+  {
+   "id": "kh-019",
+   "completion": "2026년 2026년",
+   "choices": [
+    "2026년 2026년",
+    "9:00:00",
+    "9:00:"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 362.6
+  },
+  {
+   "id": "kh-020",
+   "completion": "받았어.",
+   "choices": [
+    "받았어.",
+    "받았다.",
+    "받았어요."
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 263.3
+  },
+  {
+   "id": "kh-021",
+   "completion": "잘",
+   "choices": [
+    "잘",
+    "보관"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 158.9
+  },
+  {
+   "id": "kh-022",
+   "completion": "다시 말하겠습니다.",
+   "choices": [
+    "다시 말하겠습니다.",
+    "그때"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 249.5
+  },
+  {
+   "id": "kh-025",
+   "completion": "받았다.",
+   "choices": [
+    "받았다.",
+    "받았습니다.",
+    "받았어요."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 175.1
+  },
+  {
+   "id": "kh-027",
+   "completion": "네.",
+   "choices": [
+    "네.",
+    "하나.",
+    "only."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 153.0
+  },
+  {
+   "id": "kh-028",
+   "completion": "받을 수 있습니다.",
+   "choices": [
+    "받을 수 있습니다.",
+    "받았습니다.",
+    "아이가 받았습니다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 283.5
+  },
+  {
+   "id": "kh-029",
+   "completion": "필요 있음.",
+   "choices": [
+    "필요 있음."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 182.3
+  },
+  {
+   "id": "kh-030",
+   "completion": "있습니다.",
+   "choices": [
+    "있습니다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 175.3
+  },
+  {
+   "id": "kh-031",
+   "completion": "2026년 11월 11일",
+   "choices": [
+    "2026년 11월 11일",
+    "11:00 PM."
+   ],
+   "firstWord": false,
+   "saved": 3,
+   "coldMilliseconds": 561.3
+  },
+  {
+   "id": "kh-032",
+   "completion": "확인하겠습니다.",
+   "choices": [
+    "확인하겠습니다.",
+    "다시 말하는 것."
+   ],
+   "firstWord": false,
+   "saved": 2,
+   "coldMilliseconds": 264.8
+  },
+  {
+   "id": "kh-033",
+   "completion": "감사합니다.",
+   "choices": [
+    "감사합니다.",
+    "만족합니다."
+   ],
+   "firstWord": true,
+   "saved": 10,
+   "coldMilliseconds": 121.3
+  },
+  {
+   "id": "kh-034",
+   "completion": "2026년 11월 2026년",
+   "choices": [
+    "2026년 11월 2026년",
+    "포함하는 회의 일정",
+    "2026:"
+   ],
+   "firstWord": false,
+   "saved": 5,
+   "coldMilliseconds": 607.2
+  },
+  {
+   "id": "kh-036",
+   "completion": "있었다.",
+   "choices": [
+    "있었다.",
+    "있어서",
+    "있는 시간"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 169.0
+  },
+  {
+   "id": "kh-038",
+   "completion": "2026년 2027년 2027년",
+   "choices": [
+    "2026년 2027년 2027년",
+    "2027년 2026년 2026년",
+    "9:00 PM."
+   ],
+   "firstWord": false,
+   "saved": 2,
+   "coldMilliseconds": 564.6
+  },
+  {
+   "id": "kh-040",
+   "completion": "보기",
+   "choices": [
+    "보기",
+    "보면",
+    "확인"
+   ],
+   "firstWord": false,
+   "saved": 5,
+   "coldMilliseconds": 130.7
+  },
+  {
+   "id": "kh-041",
+   "completion": "포함한 범위",
+   "choices": [
+    "포함한 범위",
+    "받았습니다.",
+    "포함하여,"
+   ],
+   "firstWord": false,
+   "saved": 3,
+   "coldMilliseconds": 155.4
+  },
+  {
+   "id": "kh-043",
+   "completion": "2026년까지 2026년 2026년",
+   "choices": [
+    "2026년까지 2026년 2026년",
+    "2026년에 2026년에",
+    "2026년 10월 11월"
+   ],
+   "firstWord": false,
+   "saved": 2,
+   "coldMilliseconds": 515.7
+  },
+  {
+   "id": "kh-044",
+   "completion": "필요로 할 필요가 있었던",
+   "choices": [
+    "필요로 할 필요가 있었던"
+   ],
+   "firstWord": false,
+   "saved": 3,
+   "coldMilliseconds": 348.5
+  },
+  {
+   "id": "kh-045",
+   "completion": "기능을 가지고 있다.",
+   "choices": [
+    "기능을 가지고 있다.",
+    "구조를 가지고 있다."
+   ],
+   "firstWord": false,
+   "saved": 3,
+   "coldMilliseconds": 244.6
+  },
+  {
+   "id": "kh-046",
+   "completion": "할 일이 있습니다.",
+   "choices": [
+    "할 일이 있습니다.",
+    "문제가 있습니다.",
+    "하는 것들입니다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 240.9
+  },
+  {
+   "id": "kh-047",
+   "completion": "있을 수 있는 것들",
+   "choices": [
+    "있을 수 있는 것들",
+    "있는 것들",
+    "필요할까요?"
+   ],
+   "firstWord": false,
+   "saved": 2,
+   "coldMilliseconds": 288.4
+  },
+  {
+   "id": "kh-048",
+   "completion": ": 2026년",
+   "choices": [
+    ": 2026년",
+    ": 9:00 PM",
+    ": 9:00"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 273.6
+  },
+  {
+   "id": "kh-050",
+   "completion": "말하는 부분입니다.",
+   "choices": [
+    "말하는 부분입니다.",
+    "읽은 내용입니다.",
+    "말한 부분입니다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 248.4
+  },
+  {
+   "id": "kh-051",
+   "completion": "할 일이 있습니다.",
+   "choices": [
+    "할 일이 있습니다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 257.4
+  },
+  {
+   "id": "kh-054",
+   "completion": "교환이 필요합니다.",
+   "choices": [
+    "교환이 필요합니다.",
+    "좋은 의견",
+    "받았습니다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 276.4
+  },
+  {
+   "id": "kh-055",
+   "completion": "사용할 수 있는 기능",
+   "choices": [
+    "사용할 수 있는 기능",
+    "발생할 수 있는 문제"
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 264.5
+  },
+  {
+   "id": "kh-057",
+   "completion": "은행 가기 2.",
+   "choices": [
+    "은행 가기 2.",
+    "학교 가기 1.",
+    "병원 가기 1."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 221.8
+  },
+  {
+   "id": "kh-058",
+   "completion": "다음과 같습니다.",
+   "choices": [
+    "다음과 같습니다.",
+    "알 것 같다.",
+    "기존과 같음."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 152.4
+  },
+  {
+   "id": "kh-059",
+   "completion": "(2020)",
+   "choices": [
+    "(2020)",
+    "(2014)",
+    "(2011)"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 471.7
+  },
+  {
+   "id": "kh-060",
+   "completion": "시스템이 사용자가 사용자가 시스템이",
+   "choices": [
+    "시스템이 사용자가 사용자가 시스템이"
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 297.3
+  },
+  {
+   "id": "kh-061",
+   "completion": "목록",
+   "choices": [
+    "목록",
+    "포함"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 94.0
+  },
+  {
+   "id": "kh-062",
+   "completion": "오늘과 같은 시간과 같은",
+   "choices": [
+    "오늘과 같은 시간과 같은",
+    "특별한 시간과 같은 시간과"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 233.9
+  },
+  {
+   "id": "kh-064",
+   "completion": "관련 있음.",
+   "choices": [
+    "관련 있음.",
+    "포함 가능."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 163.0
+  },
+  {
+   "id": "kh-065",
+   "completion": "시간이 있을 것 같습니다.",
+   "choices": [
+    "시간이 있을 것 같습니다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 294.5
+  },
+  {
+   "id": "kh-067",
+   "completion": "그가 그가 알게 되는",
+   "choices": [
+    "그가 그가 알게 되는"
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 282.1
+  },
+  {
+   "id": "kh-068",
+   "completion": "없음.",
+   "choices": [
+    "없음.",
+    "중요합니다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 128.2
+  },
+  {
+   "id": "kh-069",
+   "completion": "이 기능의 목적 그",
+   "choices": [
+    "이 기능의 목적 그",
+    "사용자 정의."
+   ],
+   "firstWord": false,
+   "saved": 2,
+   "coldMilliseconds": 332.1
+  },
+  {
+   "id": "kh-072",
+   "completion": "우리와 같습니다.",
+   "choices": [
+    "우리와 같습니다.",
+    "다음과 같습니다."
+   ],
+   "firstWord": false,
+   "saved": 2,
+   "coldMilliseconds": 140.3
+  },
+  {
+   "id": "kh-074",
+   "completion": "어느 것이 어느 것을",
+   "choices": [
+    "어느 것이 어느 것을",
+    "어떤 것이 어떤 것을"
+   ],
+   "firstWord": false,
+   "saved": 4,
+   "coldMilliseconds": 189.4
+  },
+  {
+   "id": "kh-077",
+   "completion": "없음.",
+   "choices": [
+    "없음.",
+    "없습니다.",
+    "없다."
+   ],
+   "firstWord": false,
+   "saved": 2,
+   "coldMilliseconds": 148.0
+  },
+  {
+   "id": "kh-078",
+   "completion": ": 2026년 2026년",
+   "choices": [
+    ": 2026년 2026년",
+    ": 9 : 9 : 11 : 9",
+    ": 9 : 9 : 10 : 9"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 473.3
+  },
+  {
+   "id": "kh-079",
+   "completion": "2026년 11월 2026년",
+   "choices": [
+    "2026년 11월 2026년"
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 689.8
+  },
+  {
+   "id": "kh-080",
+   "completion": "받았어.",
+   "choices": [
+    "받았어.",
+    "받아라.",
+    "받았어요."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 186.6
+  },
+  {
+   "id": "kh-082",
+   "completion": "100",
+   "choices": [
+    "100",
+    "11",
+    "20"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 197.1
+  },
+  {
+   "id": "kh-084",
+   "completion": "생산을 위한 생산",
+   "choices": [
+    "생산을 위한 생산",
+    "정보가 있다.",
+    "생산"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 175.7
+  },
+  {
+   "id": "kh-085",
+   "completion": "구하기",
+   "choices": [
+    "구하기",
+    "찾기",
+    "Writing:"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 112.2
+  },
+  {
+   "id": "kh-086",
+   "completion": "말할 수 있다.",
+   "choices": [
+    "말할 수 있다.",
+    "다시 말하자"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 205.1
+  },
+  {
+   "id": "kh-088",
+   "completion": "많은 사람들도 있습니다.",
+   "choices": [
+    "많은 사람들도 있습니다.",
+    "이상적인 목표"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 226.0
+  },
+  {
+   "id": "kh-089",
+   "completion": "물어보세요",
+   "choices": [
+    "물어보세요"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 136.3
+  },
+  {
+   "id": "kh-090",
+   "completion": "의사가 있다.",
+   "choices": [
+    "의사가 있다.",
+    "가능한 시간",
+    "가능성까지"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 292.0
+  },
+  {
+   "id": "kh-091",
+   "completion": "오늘이라는 말을 사용할 수",
+   "choices": [
+    "오늘이라는 말을 사용할 수",
+    "오늘을 포함해서요."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 289.5
+  },
+  {
+   "id": "kh-092",
+   "completion": "알려주세요.",
+   "choices": [
+    "알려주세요.",
+    "잘했어요.",
+    "잘했어."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 217.2
+  },
+  {
+   "id": "kh-094",
+   "completion": "에러가 있다.",
+   "choices": [
+    "에러가 있다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 175.3
+  },
+  {
+   "id": "kh-095",
+   "completion": "알 수 있다.",
+   "choices": [
+    "알 수 있다.",
+    "찾아야 합니다.",
+    "포함하자."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 161.9
+  },
+  {
+   "id": "kh-096",
+   "completion": "포함한 테스트 코드",
+   "choices": [
+    "포함한 테스트 코드",
+    "포함하는 코드",
+    "실행 가능한 코드"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 159.7
+  },
+  {
+   "id": "kh-097",
+   "completion": "크게 할 수 있습니다.",
+   "choices": [
+    "크게 할 수 있습니다.",
+    "많이 받을 수 있다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 266.7
+  },
+  {
+   "id": "kh-099",
+   "completion": "빌드가 실패하는 것과 같은",
+   "choices": [
+    "빌드가 실패하는 것과 같은"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 317.2
+  },
+  {
+   "id": "kh-100",
+   "completion": "변경 사항을 커밋하고 변경",
+   "choices": [
+    "변경 사항을 커밋하고 변경",
+    "필요로 함"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 234.2
+  },
+  {
+   "id": "kh-101",
+   "completion": "포함하여 다음 문장을 포함하",
+   "choices": [
+    "포함하여 다음 문장을 포함하",
+    "포함하는 다음 문장의 다음"
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 266.3
+  },
+  {
+   "id": "kh-102",
+   "completion": "시작하겠습니다.",
+   "choices": [
+    "시작하겠습니다.",
+    "세 줄로 이 세",
+    "설정하겠습니다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 268.0
+  },
+  {
+   "id": "eh-h006",
+   "completion": "I have more than",
+   "choices": [
+    "I have more than",
+    "we have more than"
+   ],
+   "firstWord": true,
+   "saved": 6,
+   "coldMilliseconds": 175.7
+  },
+  {
+   "id": "eh-h016",
+   "completion": "2026202620262026",
+   "choices": [
+    "2026202620262026",
+    "20262026"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 446.7
+  },
+  {
+   "id": "eh-h036",
+   "completion": "ers.",
+   "choices": [
+    "ers.",
+    "er.",
+    "e."
+   ],
+   "firstWord": false,
+   "saved": 3,
+   "coldMilliseconds": 151.7
+  },
+  {
+   "id": "eh-h046",
+   "completion": "save.",
+   "choices": [
+    "save.",
+    "friend.",
+    "few."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 123.9
+  },
+  {
+   "id": "eh-h061",
+   "completion": ". The folder will be",
+   "choices": [
+    ". The folder will be",
+    ". The other files in",
+    ". The folder name is"
+   ],
+   "firstWord": false,
+   "saved": 7,
+   "coldMilliseconds": 213.1
+  },
+  {
+   "id": "eh-h066",
+   "completion": "",
+   "choices": [],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 176.1
+  },
+  {
+   "id": "eh-h071",
+   "completion": "of recipes written in",
+   "choices": [
+    "of recipes written in",
+    "is full of recipes",
+    "itself is long gone."
+   ],
+   "firstWord": false,
+   "saved": 7,
+   "coldMilliseconds": 164.5
+  },
+  {
+   "id": "eh-h076",
+   "completion": "i am hosting the",
+   "choices": [
+    "i am hosting the"
+   ],
+   "firstWord": false,
+   "saved": 7,
+   "coldMilliseconds": 187.2
+  },
+  {
+   "id": "eh-h081",
+   "completion": "4 de octubre.",
+   "choices": [
+    "4 de octubre.",
+    "1 de octubre.",
+    "2026."
+   ],
+   "firstWord": true,
+   "saved": 2,
+   "coldMilliseconds": 341.1
+  },
+  {
+   "id": "eh-h086",
+   "completion": "like the full 5k",
+   "choices": [
+    "like the full 5k"
+   ],
+   "firstWord": false,
+   "saved": 3,
+   "coldMilliseconds": 206.1
+  },
+  {
+   "id": "eh-h096",
+   "completion": "ate.",
+   "choices": [
+    "ate.",
+    "ates."
+   ],
+   "firstWord": true,
+   "saved": 4,
+   "coldMilliseconds": 239.5
+  },
+  {
+   "id": "eh-h101",
+   "completion": " of your trip to",
+   "choices": [
+    " of your trip to"
+   ],
+   "firstWord": false,
+   "saved": 5,
+   "coldMilliseconds": 252.4
+  },
+  {
+   "id": "eh-h106",
+   "completion": "t.",
+   "choices": [
+    "t.",
+    "ts."
+   ],
+   "firstWord": false,
+   "saved": 5,
+   "coldMilliseconds": 131.8
+  },
+  {
+   "id": "eh-h111",
+   "completion": "asking for the YAML",
+   "choices": [
+    "asking for the YAML",
+    "considering it as a",
+    "giving me back the"
+   ],
+   "firstWord": false,
+   "saved": 6,
+   "coldMilliseconds": 191.6
+  },
+  {
+   "id": "eh-h121",
+   "completion": "the details.",
+   "choices": [
+    "the details.",
+    "it became clear that"
+   ],
+   "firstWord": false,
+   "saved": 11,
+   "coldMilliseconds": 221.1
+  },
+  {
+   "id": "eh-h126",
+   "completion": "e.",
+   "choices": [
+    "e.",
+    "es.",
+    "ice."
+   ],
+   "firstWord": false,
+   "saved": 10,
+   "coldMilliseconds": 135.2
+  },
+  {
+   "id": "eh-h131",
+   "completion": "",
+   "choices": [],
+   "firstWord": false,
+   "saved": 4,
+   "coldMilliseconds": 227.4
+  },
+  {
+   "id": "eh-h136",
+   "completion": ". She has the 500",
+   "choices": [
+    ". She has the 500",
+    ", and the 500 piece",
+    " and the 500 piece"
+   ],
+   "firstWord": false,
+   "saved": 9,
+   "coldMilliseconds": 291.7
+  },
+  {
+   "id": "eh-h146",
+   "completion": "chandising.",
+   "choices": [
+    "chandising.",
+    "chandise.",
+    "ania."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 196.9
+  },
+  {
+   "id": "s01",
+   "completion": "표현했다.",
+   "choices": [
+    "표현했다.",
+    "표현했어.",
+    "할 때"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 206.0
+  },
+  {
+   "id": "s02",
+   "completion": "할 것 같다.",
+   "choices": [
+    "할 것 같다.",
+    "아니라고 생각했어."
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 284.7
+  },
+  {
+   "id": "s03",
+   "completion": "2026년 2026년 11월",
+   "choices": [
+    "2026년 2026년 11월"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 627.4
+  },
+  {
+   "id": "s04",
+   "completion": "찾고 있어,",
+   "choices": [
+    "찾고 있어,",
+    "쓰고 있어요.",
+    "있는 것들"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 268.1
+  },
+  {
+   "id": "s06",
+   "completion": "넣어 넣어 있어요.",
+   "choices": [
+    "넣어 넣어 있어요.",
+    "맞는 말 있어요."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 255.1
+  },
+  {
+   "id": "s07",
+   "completion": "2026년 2026년",
+   "choices": [
+    "2026년 2026년",
+    "(2026)"
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 410.2
+  },
+  {
+   "id": "s08",
+   "completion": "오늘과 같습니다.",
+   "choices": [
+    "오늘과 같습니다.",
+    "좋은데,"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 258.4
+  },
+  {
+   "id": "s09",
+   "completion": "원래 것이었다.",
+   "choices": [
+    "원래 것이었다.",
+    "다른 사람들도 가능"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 288.1
+  },
+  {
+   "id": "s12",
+   "completion": "2026년 2026년 2026",
+   "choices": [
+    "2026년 2026년 2026",
+    "그 잘 받았습니다.",
+    "1100"
+   ],
+   "firstWord": false,
+   "saved": 3,
+   "coldMilliseconds": 534.9
+  },
+  {
+   "id": "s15",
+   "completion": "감사합니다.",
+   "choices": [
+    "감사합니다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 144.4
+  },
+  {
+   "id": "s16",
+   "completion": "우유",
+   "choices": [
+    "우유",
+    "계란",
+    "물"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 110.2
+  },
+  {
+   "id": "s17",
+   "completion": "준비",
+   "choices": [
+    "준비",
+    "자료",
+    "필요"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 114.9
+  },
+  {
+   "id": "s18",
+   "completion": "2026년 2026년 2027년",
+   "choices": [
+    "2026년 2026년 2027년",
+    "기준으로 2026년 2026년"
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 558.3
+  },
+  {
+   "id": "s19",
+   "completion": "보기",
+   "choices": [
+    "보기",
+    "포함하여",
+    "포함하"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 113.2
+  },
+  {
+   "id": "s20",
+   "completion": "기존 방법을 기존 방법으로",
+   "choices": [
+    "기존 방법을 기존 방법으로"
+   ],
+   "firstWord": false,
+   "saved": 3,
+   "coldMilliseconds": 259.9
+  },
+  {
+   "id": "s21",
+   "completion": "시스템",
+   "choices": [
+    "시스템"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 139.2
+  },
+  {
+   "id": "s22",
+   "completion": "적용할 수 있다.",
+   "choices": [
+    "적용할 수 있다.",
+    "포함시켰다.",
+    "적용하는 것"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 182.1
+  },
+  {
+   "id": "s23",
+   "completion": "알 수 있습니다.",
+   "choices": [
+    "알 수 있습니다.",
+    "찾아야 합니다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 209.9
+  },
+  {
+   "id": "s27",
+   "completion": "그들이",
+   "choices": [
+    "그들이",
+    "맞습니다."
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 224.4
+  },
+  {
+   "id": "s28",
+   "completion": "",
+   "choices": [],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 132.9
+  },
+  {
+   "id": "s30",
+   "completion": "있어",
+   "choices": [
+    "있어"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 151.6
+  },
+  {
+   "id": "s32",
+   "completion": "information.",
+   "choices": [
+    "information.",
+    "data.",
+    "following."
+   ],
+   "firstWord": false,
+   "saved": 8,
+   "coldMilliseconds": 123.5
+  },
+  {
+   "id": "s33",
+   "completion": "object.",
+   "choices": [
+    "object.",
+    "value.",
+    "item."
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 107.2
+  },
+  {
+   "id": "s34",
+   "completion": "charger",
+   "choices": [
+    "charger",
+    "changer",
+    "packing"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 99.3
+  },
+  {
+   "id": "s36",
+   "completion": "the",
+   "choices": [
+    "the"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 149.9
+  },
+  {
+   "id": "s37",
+   "completion": "it is possible to",
+   "choices": [
+    "it is possible to",
+    "we can have a",
+    "there is no longer"
+   ],
+   "firstWord": true,
+   "saved": 4,
+   "coldMilliseconds": 136.2
+  },
+  {
+   "id": "s38",
+   "completion": "am writing in English.",
+   "choices": [
+    "am writing in English.",
+    "do not need to",
+    "hold down my hands"
+   ],
+   "firstWord": false,
+   "saved": 9,
+   "coldMilliseconds": 141.7
+  },
+  {
+   "id": "f02",
+   "completion": "작성",
+   "choices": [
+    "작성",
+    "정보.",
+    "준비"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 98.9
+  },
+  {
+   "id": "f03",
+   "completion": "I am typing in",
+   "choices": [
+    "I am typing in",
+    "그래 I am typing"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 197.5
+  },
+  {
+   "id": "f05",
+   "completion": "됐다",
+   "choices": [
+    "됐다",
+    "다시 한번"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 141.9
+  },
+  {
+   "id": "f06",
+   "completion": "발생 가능한 배송",
+   "choices": [
+    "발생 가능한 배송",
+    "요청되는 것"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 148.8
+  },
+  {
+   "id": "f07",
+   "completion": "자기 소개",
+   "choices": [
+    "자기 소개",
+    "이상.",
+    "이하."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 118.9
+  },
+  {
+   "id": "f09",
+   "completion": "undo",
+   "choices": [
+    "undo",
+    "git",
+    "commit."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 104.0
+  },
+  {
+   "id": "f10",
+   "completion": "may be written in",
+   "choices": [
+    "may be written in",
+    "does not need to",
+    "itself may be written"
+   ],
+   "firstWord": false,
+   "saved": 3,
+   "coldMilliseconds": 154.6
+  },
+  {
+   "id": "m01",
+   "completion": "오늘",
+   "choices": [
+    "오늘"
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 215.9
+  },
+  {
+   "id": "m03",
+   "completion": "말했을 때",
+   "choices": [
+    "말했을 때"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 305.7
+  },
+  {
+   "id": "m04",
+   "completion": "",
+   "choices": [],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 194.8
+  },
+  {
+   "id": "m05",
+   "completion": "",
+   "choices": [],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 279.2
+  },
+  {
+   "id": "m06",
+   "completion": "",
+   "choices": [],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 328.0
+  },
+  {
+   "id": "m09",
+   "completion": "시스템을",
+   "choices": [
+    "시스템을",
+    "중요합니다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 133.2
+  },
+  {
+   "id": "m10",
+   "completion": "",
+   "choices": [],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 293.5
+  },
+  {
+   "id": "m11",
+   "completion": "그",
+   "choices": [
+    "그"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 107.6
+  },
+  {
+   "id": "m12",
+   "completion": "",
+   "choices": [],
+   "firstWord": false,
+   "saved": 2,
+   "coldMilliseconds": 172.4
+  },
+  {
+   "id": "m13",
+   "completion": "",
+   "choices": [],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 199.1
+  },
+  {
+   "id": "m16",
+   "completion": "setting page",
+   "choices": [
+    "setting page",
+    "set of"
+   ],
+   "firstWord": false,
+   "saved": 2,
+   "coldMilliseconds": 164.3
+  },
+  {
+   "id": "ax-kakao-01",
+   "completion": "2026년 2026년 10월",
+   "choices": [
+    "2026년 2026년 10월",
+    "11:00 PM."
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 558.6
+  },
+  {
+   "id": "ax-kakao-02",
+   "completion": "책상",
+   "choices": [
+    "책상",
+    "값"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 150.0
+  },
+  {
+   "id": "ax-kakao-03",
+   "completion": "October 11, 2026, around",
+   "choices": [
+    "October 11, 2026, around"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 416.8
+  },
+  {
+   "id": "ax-kakao-06",
+   "completion": "받았다.",
+   "choices": [
+    "받았다.",
+    "예약했어!",
+    "받았어!"
+   ],
+   "firstWord": false,
+   "saved": 3,
+   "coldMilliseconds": 225.4
+  },
+  {
+   "id": "ax-kakao-08",
+   "completion": "어떻게 해야 하는가?",
+   "choices": [
+    "어떻게 해야 하는가?"
+   ],
+   "firstWord": false,
+   "saved": 3,
+   "coldMilliseconds": 292.1
+  },
+  {
+   "id": "ax-slack-01",
+   "completion": "있습니다.",
+   "choices": [
+    "있습니다.",
+    "있어요.",
+    "있다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 174.4
+  },
+  {
+   "id": "ax-slack-03",
+   "completion": "필요한 시스템 구성 요소",
+   "choices": [
+    "필요한 시스템 구성 요소"
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 286.7
+  },
+  {
+   "id": "ax-slack-04",
+   "completion": "2026년 2026년 2026",
+   "choices": [
+    "2026년 2026년 2026",
+    "젊은 사람입니다.",
+    "젊습니다."
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 560.9
+  },
+  {
+   "id": "ax-gmail-01",
+   "completion": "받았습니다.",
+   "choices": [
+    "받았습니다.",
+    "중 하나입니다.",
+    "받기"
+   ],
+   "firstWord": false,
+   "saved": 6,
+   "coldMilliseconds": 289.3
+  },
+  {
+   "id": "ax-gmail-02",
+   "completion": "오후 2시",
+   "choices": [
+    "오후 2시",
+    "아침부터"
+   ],
+   "firstWord": true,
+   "saved": 8,
+   "coldMilliseconds": 310.7
+  },
+  {
+   "id": "ax-gmail-03",
+   "completion": "있을 것 같습니다.",
+   "choices": [
+    "있을 것 같습니다.",
+    "2026년 11월 20일에 진행될",
+    "있을만 있습니다."
+   ],
+   "firstWord": false,
+   "saved": 3,
+   "coldMilliseconds": 484.9
+  },
+  {
+   "id": "ax-gmail-04",
+   "completion": "위약금 조항을 확인해 주세요.",
+   "choices": [
+    "위약금 조항을 확인해 주세요."
+   ],
+   "firstWord": true,
+   "saved": 7,
+   "coldMilliseconds": 259.2
+  },
+  {
+   "id": "ax-gmail-05",
+   "completion": "for $1,250 is",
+   "choices": [
+    "for $1,250 is"
+   ],
+   "firstWord": false,
+   "saved": 5,
+   "coldMilliseconds": 374.5
+  },
+  {
+   "id": "ax-gmail-06",
+   "completion": "대해 말했습니다.",
+   "choices": [
+    "대해 말했습니다.",
+    "참여합니다.",
+    "포함된다."
+   ],
+   "firstWord": false,
+   "saved": 4,
+   "coldMilliseconds": 316.5
+  },
+  {
+   "id": "ax-mail-01",
+   "completion": "2026년 6월 6일 2026년",
+   "choices": [
+    "2026년 6월 6일 2026년",
+    "9:00 PM."
+   ],
+   "firstWord": false,
+   "saved": 3,
+   "coldMilliseconds": 618.9
+  },
+  {
+   "id": "ax-mail-02",
+   "completion": "2026년 11월 2026년",
+   "choices": [
+    "2026년 11월 2026년"
+   ],
+   "firstWord": false,
+   "saved": 2,
+   "coldMilliseconds": 526.6
+  },
+  {
+   "id": "ax-notion-01",
+   "completion": "2027년 2027년",
+   "choices": [
+    "2027년 2027년",
+    "12/8 2027",
+    "2027년까지"
+   ],
+   "firstWord": false,
+   "saved": 1,
+   "coldMilliseconds": 518.5
+  },
+  {
+   "id": "ax-notion-02",
+   "completion": "실제 작업을 시작합니다.",
+   "choices": [
+    "실제 작업을 시작합니다.",
+    "실제로 작업을 시작합니다.",
+    "개인 메모가 있습니다."
+   ],
+   "firstWord": false,
+   "saved": 5,
+   "coldMilliseconds": 279.3
+  },
+  {
+   "id": "ax-notion-03",
+   "completion": "2027년 2027년",
+   "choices": [
+    "2027년 2027년"
+   ],
+   "firstWord": false,
+   "saved": 2,
+   "coldMilliseconds": 406.3
+  },
+  {
+   "id": "ax-notion-04",
+   "completion": "2027년 2027년 11월",
+   "choices": [
+    "2027년 2027년 11월"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 563.7
+  },
+  {
+   "id": "ax-notion-06",
+   "completion": "2027",
+   "choices": [
+    "2027",
+    "2015",
+    "1997"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 275.6
+  },
+  {
+   "id": "ax-gdocs-01",
+   "completion": "2024년 4월 15일을 기준으로",
+   "choices": [
+    "2024년 4월 15일을 기준으로",
+    "2022년 12월 15일 출시한다고",
+    "최근 문서"
+   ],
+   "firstWord": false,
+   "saved": 7,
+   "coldMilliseconds": 613.7
+  },
+  {
+   "id": "ax-gdocs-02",
+   "completion": "self-service self-service.",
+   "choices": [
+    "self-service self-service.",
+    "self-documentation.",
+    "tool."
+   ],
+   "firstWord": false,
+   "saved": 9,
+   "coldMilliseconds": 239.6
+  },
+  {
+   "id": "ax-agent-01",
+   "completion": "좋은 것들이 있습니다.",
+   "choices": [
+    "좋은 것들이 있습니다.",
+    "이 문제를 해결할 수",
+    "좋게."
+   ],
+   "firstWord": false,
+   "saved": 3,
+   "coldMilliseconds": 304.2
+  },
+  {
+   "id": "ax-agent-02",
+   "completion": "(budget 관련)",
+   "choices": [
+    "(budget 관련)",
+    "전체가 중요합니다.",
+    "변수:"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 275.7
+  },
+  {
+   "id": "ax-agent-04",
+   "completion": "count to a background",
+   "choices": [
+    "count to a background"
+   ],
+   "firstWord": false,
+   "saved": 19,
+   "coldMilliseconds": 263.6
+  },
+  {
+   "id": "ax-agent-05",
+   "completion": "후보 목록을 그리고,",
+   "choices": [
+    "후보 목록을 그리고,",
+    "candidate list:",
+    "있는:"
+   ],
+   "firstWord": true,
+   "saved": 1,
+   "coldMilliseconds": 173.1
+  },
+  {
+   "id": "ax-form-03",
+   "completion": "is 2.",
+   "choices": [
+    "is 2.",
+    "2.",
+    "does not contain any"
+   ],
+   "firstWord": false,
+   "saved": 2,
+   "coldMilliseconds": 183.1
+  },
+  {
+   "id": "ax-title-02",
+   "completion": "알겠습니다.",
+   "choices": [
+    "알겠습니다.",
+    "알 사람:",
+    "일입니다."
+   ],
+   "firstWord": false,
+   "saved": 2,
+   "coldMilliseconds": 225.5
+  },
+  {
+   "id": "ax-title-03",
+   "completion": "그가 맞습니다.",
+   "choices": [
+    "그가 맞습니다.",
+    "바에 있습니다."
+   ],
+   "firstWord": false,
+   "saved": 2,
+   "coldMilliseconds": 178.3
+  },
+  {
+   "id": "ax-title-04",
+   "completion": "inform you.",
+   "choices": [
+    "inform you.",
+    "thank you.",
+    "express my intent."
+   ],
+   "firstWord": false,
+   "saved": 7,
+   "coldMilliseconds": 237.8
+  },
+  {
+   "id": "ax-title-05",
+   "completion": "맞습니다.",
+   "choices": [
+    "맞습니다.",
+    "맞다.",
+    "보면"
+   ],
+   "firstWord": false,
+   "saved": 0,
+   "coldMilliseconds": 192.3
+  },
+  {
+   "id": "ax-title-06",
+   "completion": "다음과 같습니다.",
+   "choices": [
+    "다음과 같습니다."
+   ],
+   "firstWord": false,
+   "saved": 2,
+   "coldMilliseconds": 202.0
+  }
+ ]
+}
