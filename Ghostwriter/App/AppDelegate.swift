@@ -45,6 +45,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startCompletionPipeline()
         services.models.resumeInterruptedDownloads()
 
+        if CommandLine.arguments.contains("--check-public-expansion") {
+            Task { await ExpansionAPICheck.run(preferences: preferences, state: appState) }
+        }
+
         if !preferences.hasCompletedOnboarding {
             windows.showOnboarding(OnboardingStep.from(preferences.onboardingStep ?? .welcome))
         } else if !appState.accessibilityGranted {

@@ -46,6 +46,11 @@ final class FieldContext {
     }
 }
 
+struct AgentPromptOptions: Sendable, Equatable {
+    var terminal = true
+    var expansion = false
+}
+
 struct FieldReader {
     static let beforeWindow = 3_300
     static let afterWindow = 1_000
@@ -57,7 +62,7 @@ struct FieldReader {
 
     let app: AppTarget
     let rule: AppRule
-    let readsTerminalAgentPrompts: Bool
+    let prompts: AgentPromptOptions
 
     private static let textRoles: Set<String> = [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole]
     private static let mailAddressFields: Set<String> = [
@@ -68,6 +73,12 @@ struct FieldReader {
     ]
     private static let agentPanelTokens = ["workbench.panel.chat", "windsurf.cascadePanel", "interactive-session"]
     private static let agentPanelDescriptions: Set<String> = ["Codex", "Claude Code"]
+
+    /// Orca's native chat is a Tiptap composer outside the VS Code agent sidebar and the xterm canvas.
+    static func isOrcaChat(bundleID: String, role: String, classes: [String], expansion: Bool) -> Bool {
+        expansion && bundleID == AppCatalog.orca && role == kAXTextAreaRole
+            && classes.contains("ProseMirror") && classes.contains("tiptap")
+    }
 
     // MARK: Context
 
@@ -129,7 +140,7 @@ struct FieldReader {
         case .notTerminal: break
         case .unsupported: return rejected(.terminalShell)
         case .source(let source):
-            guard readsTerminalAgentPrompts else { return rejected(.terminalShell) }
+            guard prompts.terminal else { return rejected(.terminalShell) }
             terminalSource = source
         }
 
@@ -138,7 +149,8 @@ struct FieldReader {
         if terminalSource != nil {
             isCodeEditor = false
         } else if AppCatalog.vsCodeForks.contains(bundleID) {
-            isAgentComposer = !Self.agentComposerClasses.isDisjoint(with: domClasses)
+            isAgentComposer = Self.isOrcaChat(bundleID: bundleID, role: role, classes: domClasses, expansion: prompts.expansion)
+                || !Self.agentComposerClasses.isDisjoint(with: domClasses)
                 || ancestry.domTokens.contains { token in Self.agentPanelTokens.contains { token.contains($0) } }
                 || !Self.agentPanelDescriptions.isDisjoint(with: ancestry.descriptions)
             isCodeEditor = !isAgentComposer

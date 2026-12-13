@@ -20,9 +20,17 @@ public final class FocusTracker {
             retarget(to: Self.appTarget(NSWorkspace.shared.frontmostApplication))
         }
     }
-    public var readsTerminalAgentPrompts = true {
+    public var readsTerminalAgentPrompts: Bool {
+        get { prompts.terminal }
+        set { prompts.terminal = newValue }
+    }
+    public var expandsShortReactions: Bool {
+        get { prompts.expansion }
+        set { prompts.expansion = newValue }
+    }
+    private var prompts = AgentPromptOptions() {
         didSet {
-            guard readsTerminalAgentPrompts != oldValue, isRunning else { return }
+            guard prompts != oldValue, isRunning else { return }
             tearDownObservation()
             retarget(to: Self.appTarget(NSWorkspace.shared.frontmostApplication))
         }
@@ -105,9 +113,7 @@ public final class FocusTracker {
         noteActivity()
         guard let app = target ?? Self.appTarget(NSWorkspace.shared.frontmostApplication),
               !isExcluded(app) else { return nil }
-        let outcome = await worker.read(
-            app, rule: rule(for: app.identity.bundleID), readsTerminalAgentPrompts: readsTerminalAgentPrompts
-        )
+        let outcome = await worker.read(app, rule: rule(for: app.identity.bundleID), prompts: prompts)
         onDiagnostics?(outcome.diagnostics)
         reportTerminalReadability(outcome, for: app)
         guard case .field(let snapshot) = outcome.result, siteReason(snapshot) == nil else { return nil }
@@ -229,7 +235,7 @@ public final class FocusTracker {
         readInFlight = true
         let rule = rule(for: app.identity.bundleID)
         Task {
-            let outcome = await worker.read(app, rule: rule, readsTerminalAgentPrompts: readsTerminalAgentPrompts)
+            let outcome = await worker.read(app, rule: rule, prompts: prompts)
             readInFlight = false
             apply(outcome, for: app)
             if rereadRequested {

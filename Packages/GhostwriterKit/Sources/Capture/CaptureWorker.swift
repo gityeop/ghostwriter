@@ -73,7 +73,7 @@ actor CaptureWorker {
         if preparationRetry?.pid == pid { preparationRetry = nil }
     }
 
-    func read(_ app: AppTarget, rule: AppRule, readsTerminalAgentPrompts: Bool) -> ReadOutcome {
+    func read(_ app: AppTarget, rule: AppRule, prompts: AgentPromptOptions) -> ReadOutcome {
         let started = ContinuousClock.now
         let callsBefore = AXElement.callCount
         let signpost = Self.signposter.beginInterval("FieldRead")
@@ -91,7 +91,7 @@ actor CaptureWorker {
             let preparing = retryPreparation(app, rule: rule)
             do {
                 (result, retrySoon) = try readFocused(
-                    app, rule: rule, readsTerminalAgentPrompts: readsTerminalAgentPrompts, diagnostics: &diagnostics,
+                    app, rule: rule, prompts: prompts, diagnostics: &diagnostics,
                     terminalReadable: &terminalReadable
                 )
                 retrySoon = retrySoon || preparing
@@ -143,7 +143,7 @@ actor CaptureWorker {
     }
 
     private func readFocused(
-        _ app: AppTarget, rule: AppRule, readsTerminalAgentPrompts: Bool, diagnostics: inout ReadDiagnostics,
+        _ app: AppTarget, rule: AppRule, prompts: AgentPromptOptions, diagnostics: inout ReadDiagnostics,
         terminalReadable: inout Bool?
     ) throws(AXFailure) -> (ReadResult, Bool) {
         let appElement = AXElement.application(app.identity.pid)
@@ -155,7 +155,7 @@ actor CaptureWorker {
             return (.ineligible(.noFocusedElement), wroteEnhanced)
         }
 
-        let reader = FieldReader(app: app, rule: rule, readsTerminalAgentPrompts: readsTerminalAgentPrompts)
+        let reader = FieldReader(app: app, rule: rule, prompts: prompts)
         let fieldContext: FieldContext
         if let context, context.element == focused, context.rule == rule {
             fieldContext = context

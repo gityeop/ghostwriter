@@ -1,6 +1,7 @@
 import Foundation
 import GWCore
 import Security
+import os
 
 public enum ExpansionBackend: String, CaseIterable, Sendable {
     case local, openAI, anthropic
@@ -22,16 +23,36 @@ public struct ExpansionCloud: Sendable, Equatable {
     public let model: String
     public let account: String
 
+    /// A provider can echo prompts or credentials in an error. Only recognize fixed codes.
+    public enum ProviderCode: String, Sendable {
+        case insufficientQuota = "insufficient_quota"
+        case rateLimit = "rate_limit_exceeded"
+        case invalidKey = "invalid_api_key"
+        case modelNotFound = "model_not_found"
+        case unsupportedParameter = "unsupported_parameter"
+        case unsupportedValue = "unsupported_value"
+        case accessDenied = "permission_error"
+    }
+
     public enum Failure: Error, Equatable {
         case configuration
         case keychain(OSStatus)
         case invalidResponse
-        case http(Int)
+        case http(Int, code: ProviderCode? = nil)
 
         public var needsAPIKey: Bool {
             switch self {
-            case .keychain(errSecItemNotFound), .keychain(errSecDecode), .http(401): true
+            case .keychain(errSecItemNotFound), .keychain(errSecDecode), .http(401, _), .http(_, .invalidKey): true
             default: false
+            }
+        }
+
+        public var diagnostic: String {
+            switch self {
+            case .configuration: "configuration"
+            case .keychain(let status): "keychain(\(status))"
+            case .invalidResponse: "invalid_response"
+            case .http(let status, let code): "http(\(status)) \(code?.rawValue ?? "unspecified")"
             }
         }
     }
@@ -107,10 +128,13 @@ public struct ExpansionCloud: Sendable, Equatable {
     }
 
     func decode(_ data: Data, status: Int) throws -> String {
-        guard (200...299).contains(status) else { throw Failure.http(status) }
-        guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw Failure.invalidResponse
+        let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        guard (200...299).contains(status) else {
+            let error = object?["error"] as? [String: Any]
+            let raw = error?["code"] as? String ?? error?["type"] as? String
+            throw Failure.http(status, code: raw.flatMap(ProviderCode.init(rawValue:)))
         }
+        guard let object else { throw Failure.invalidResponse }
         switch backend {
         case .openAI:
             guard let choices = object["choices"] as? [[String: Any]], let choice = choices.first,
@@ -137,10 +161,14 @@ public struct ExpansionCloud: Sendable, Equatable {
 
     @concurrent
     public func expand(_ prompt: InstructionPrompt) async throws -> String {
+        try Task.checkCancellation()
+        Logger.expansion.notice("stage=keychain result=lookup provider=\(backend.rawValue, privacy: .public)")
         let request = try request(for: prompt, key: readKey())
         try Task.checkCancellation()
+        Logger.expansion.notice("stage=request result=sent provider=\(backend.rawValue, privacy: .public)")
         let (data, response) = try await Self.session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw Failure.invalidResponse }
+        Logger.expansion.notice("stage=http status=\(http.statusCode, privacy: .public)")
         return try decode(data, status: http.statusCode)
     }
 }

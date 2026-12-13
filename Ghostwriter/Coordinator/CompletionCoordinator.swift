@@ -310,13 +310,19 @@ final class CompletionCoordinator {
             } else {
                 focusMoved(to: snapshot)
             }
-        case .unfocused:
+        case .unfocused(_, let reason):
+            if preferences.expansionEnabled {
+                Logger.expansion.notice("stage=capture result=skipped reason=\(String(describing: reason), privacy: .public)")
+            }
             leaveField()
         }
     }
 
     private func focusMoved(to snapshot: FieldSnapshot) {
         leaveField()
+        if preferences.expansionEnabled {
+            Logger.expansion.notice("stage=capture result=eligible kind=\(snapshot.kind.rawValue, privacy: .public)")
+        }
         recentWindows.entered(snapshot.app)
         field = snapshot
         appState.lastFieldApp = snapshot.app
@@ -696,6 +702,10 @@ final class CompletionCoordinator {
     // MARK: Short reaction expansion
 
     private func followExpansionSettings() {
+        tracker.expandsShortReactions = preferences.expansionEnabled
+        if preferences.expansionEnabled {
+            Logger.expansion.notice("stage=settings provider=\(self.preferences.expansionBackend.rawValue, privacy: .public) enabled=\(self.isOnEverywhere, privacy: .public) context=\(self.preferences.screenContextEnabled, privacy: .public)")
+        }
         withObservationTracking {
             guard preferences.expansionEnabled else { return }
             _ = preferences.expansionBackend
@@ -734,8 +744,13 @@ final class CompletionCoordinator {
     }
 
     private func requestExpansion(for snapshot: FieldSnapshot, forced: Bool) {
-        guard mayExpand(snapshot), let reaction = ShortReaction(snapshot),
-              forced || !(isBrieflyPaused || (power.isOnBattery && preferences.batteryOnDemandOnly)) else {
+        guard let reaction = ShortReaction(snapshot) else {
+            Logger.expansion.debug("stage=detect result=not_short_draft")
+            cancelGeneration()
+            return
+        }
+        guard mayExpand(snapshot), forced || !(isBrieflyPaused || (power.isOnBattery && preferences.batteryOnDemandOnly)) else {
+            Logger.expansion.debug("stage=detect result=inactive")
             cancelGeneration()
             return
         }
@@ -750,13 +765,22 @@ final class CompletionCoordinator {
             do {
                 if !forced { try await Task.sleep(for: .milliseconds(ShortReaction.pauseMilliseconds)) }
                 guard !Task.isCancelled, self.inFlight?.id == id, let current = self.field,
-                      reaction.matches(current, original: snapshot), self.mayExpand(current),
-                      let message = await self.screen.previousMessage(for: current),
-                      !Task.isCancelled, self.inFlight?.id == id, self.mayExpand(current),
+                      reaction.matches(current, original: snapshot), self.mayExpand(current) else { return }
+                Logger.expansion.notice("stage=detect result=ready audience=\(reaction.audience.rawValue, privacy: .public)")
+                let message = await self.screen.previousMessage(for: current)
+                guard !Task.isCancelled, self.inFlight?.id == id, let fresh = self.field,
+                      reaction.matches(fresh, original: snapshot), self.mayExpand(fresh),
                       self.preferences.expansionBackend == backend else { return }
+                guard let message else {
+                    Logger.expansion.notice("stage=context result=missing")
+                    self.reportExpansionIssue("직전 메시지를 읽지 못했습니다.", in: fresh)
+                    return
+                }
+                Logger.expansion.notice("stage=context result=ready")
                 let prompt = InstructionPrompt(reaction: reaction, message: message)
                 let output: String
                 if backend == .local {
+                    Logger.expansion.notice("stage=request result=started provider=local")
                     output = try await self.services.engine.expand(prompt)
                 } else {
                     let cloud = try self.preferences.expansionCloud()
@@ -764,30 +788,29 @@ final class CompletionCoordinator {
                 }
                 guard !Task.isCancelled, self.inFlight?.id == id, let latest = self.field,
                       reaction.matches(latest, original: snapshot), self.mayExpand(latest) else { return }
+                guard let text = InstructionPrompt.preview(output, for: reaction) else {
+                    Logger.expansion.notice("stage=preview result=rejected")
+                    self.reportExpansionIssue("표시할 수 있는 한 문장을 받지 못했습니다.", in: latest)
+                    return
+                }
                 self.appState.expansionIssue = nil
-                guard let text = InstructionPrompt.preview(output, for: reaction) else { return }
                 self.show(ActiveSuggestion(
                     fieldID: latest.id, anchor: reaction.anchor, candidates: [text], kind: .expansion
                 ), in: latest)
             } catch {
-                guard !Task.isCancelled, self.inFlight?.id == id else { return }
-                if let failure = error as? ExpansionCloud.Failure, failure.needsAPIKey {
-                    let issue = "Suggestions에서 풀어쓰기 API 키를 입력하고 키체인에 저장해 주세요."
-                    if self.appState.expansionIssue != issue, let latest = self.field,
-                       reaction.matches(latest, original: snapshot) {
-                        self.showNotice(Badge("API 키 필요 · Settings → Suggestions", icon: .alert), in: latest)
-                    }
-                    self.appState.expansionIssue = issue
-                } else {
-                    self.appState.expansionIssue = backend == .local
-                        ? "Check the selected instruction model."
-                        : "Check the endpoint, model name and API key in Suggestions."
-                }
-                Self.log.error("Expansion request failed for \(backend.rawValue, privacy: .public)")
+                guard !Task.isCancelled, self.inFlight?.id == id, let latest = self.field,
+                      reaction.matches(latest, original: snapshot) else { return }
+                self.reportExpansionIssue(ExpansionDiagnostics.failure(error, backend: backend), in: latest)
             }
         }
         lastInline = (snapshot.id, reaction.anchor, "")
         inFlight = (id, .inline, task)
+    }
+
+    private func reportExpansionIssue(_ message: String, in snapshot: FieldSnapshot) {
+        guard appState.expansionIssue != message else { return }
+        appState.expansionIssue = message
+        showNotice(Badge(message, icon: .alert), in: snapshot)
     }
 
     private func dismissExpansion() {
@@ -1183,6 +1206,10 @@ final class CompletionCoordinator {
                 expands ? " → " + next.text : next.text, for: snapshot, multiline: wraps,
                 hint: preferences.showsAcceptKeyHint ? Self.hintName(expands ? .tab : acceptKey(for: snapshot)) : nil
             )
+        }
+        if expands {
+            Logger.expansion.notice("stage=overlay shown=\(shown, privacy: .public)")
+            if !shown { reportExpansionIssue("입력칸 옆에 미리보기를 표시할 수 없습니다.", in: snapshot) }
         }
         guard shown else {
             hideSuggestion()

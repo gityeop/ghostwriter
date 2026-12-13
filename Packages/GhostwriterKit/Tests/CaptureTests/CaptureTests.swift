@@ -109,6 +109,19 @@ import Testing
     }
 }
 
+@Suite struct OrcaComposerTests {
+    @Test func onlyNativeChatInExpansionModeBypassesTheCodeEditorExclusion() {
+        let editor = ["tiptap", "ProseMirror"]
+        #expect(FieldReader.isOrcaChat(bundleID: AppCatalog.orca, role: kAXTextAreaRole, classes: editor, expansion: true))
+        #expect(!FieldReader.isOrcaChat(bundleID: AppCatalog.orca, role: kAXTextAreaRole, classes: editor, expansion: false))
+        #expect(!FieldReader.isOrcaChat(bundleID: "com.microsoft.VSCode", role: kAXTextAreaRole, classes: editor, expansion: true))
+        #expect(!FieldReader.isOrcaChat(bundleID: AppCatalog.orca, role: kAXTextFieldRole, classes: editor, expansion: true))
+        for classes in [["monaco-editor"], ["xterm-helper-textarea"], ["ProseMirror"], ["tiptap"]] {
+            #expect(!FieldReader.isOrcaChat(bundleID: AppCatalog.orca, role: kAXTextAreaRole, classes: classes, expansion: true))
+        }
+    }
+}
+
 @Suite struct FieldSizeTests {
     private let chatInput = CGRect(x: 64, y: 810, width: 248, height: 20)
 

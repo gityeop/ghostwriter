@@ -103,9 +103,13 @@ enum ScreenText {
             && abs(frame.width - field.width) <= tolerance && abs(frame.height - field.height) <= tolerance
     }
 
-    static func cleaned(_ text: String) -> String? {
+    static func cleaned(_ text: String, keepShortQuestions: Bool = false) -> String? {
         let lines = text.split(whereSeparator: \.isNewline).compactMap { line -> String? in
             let trimmed = stripTrailingClock(line.trimmingCharacters(in: .whitespaces))
+            // A one-word Korean question can be the entire message that a reaction answers.
+            if keepShortQuestions, trimmed.last == "?", trimmed.filter(Hangul.isComposable).count >= 2 {
+                return trimmed
+            }
             guard trimmed.unicodeScalars.filter(CharacterSet.letters.contains).count >= 3 else { return nil }
             let words = trimmed.split(whereSeparator: \.isWhitespace)
             let length = trimmed.count + 2 * trimmed.filter(\.isUnsegmentedScript).count

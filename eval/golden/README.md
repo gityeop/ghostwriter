@@ -153,6 +153,22 @@ GW_EXPANSION_JUDGE="$HOME/gw-ft/expand/q8.gguf" swift test --package-path Packag
 첫 요청은 모델 로드 직후 첫 행이고 로드 시간은 `loadMilliseconds`로 따로 기록합니다.
 클라우드 지연에는 매번 새 Codex 또는 Claude CLI를 시작하는 비용과 네트워크 시간이 들어갑니다.
 
+### 설치한 포크의 직접 API 응답 시간
+
+포크의 풀어쓰기에서 OpenAI 기본 주소와 `gpt-6-luna`를 선택하고 API 키를 저장한 뒤 포크를 종료합니다.
+아래 옵션으로 실행할 때만 공개 dev 예문 008, 010, 045, 059, 076을 차례대로 요청합니다. **API 요금이 발생할 수 있습니다.**
+검사에는 앱에 고정한 예문만 쓰고 첫 요청 오류에서 멈춥니다. 일반 실행에는 이 검사가 없습니다.
+
+```sh
+open "/Applications/Ghostwriter Fork.app" --args --check-public-expansion
+/usr/bin/log show --last 2m --style compact --predicate 'subsystem == "com.mshl.ghostwriter.fork" AND category == "Expansion"'
+```
+
+`stage=public_check`의 `p50_ms`는 키체인 조회부터 네트워크 요청과 응답 해석까지 걸린 시간의 중앙값입니다.
+입력 대기, 화면 읽기, 미리보기 그리기는 제외됩니다. `previews`는 한 문장 미리보기 검사에 통과한 수입니다.
+일반 사용 중에는 같은 로그에서 입력칸 판별, 짧은 반응 감지, 맥락 확보, 요청, HTTP 상태, 미리보기 표시 여부를 확인합니다.
+입력 내용과 화면 글, 키, 서버 응답 본문은 기록하지 않습니다.
+
 ### 앱 상주 메모리
 
 `python3 eval/expand-probe/build.py`는 원래 앱의 진입점을 제외하고 별도 번들 ID로 Release 측정용 타깃을 빌드합니다.

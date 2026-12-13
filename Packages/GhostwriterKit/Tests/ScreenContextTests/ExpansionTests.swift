@@ -69,6 +69,16 @@ import Testing
         #expect(PreviousMessage.render([], for: draft) == nil)
     }
 
+    @Test func aOneWordKoreanQuestionIsStillACompleteMessage() {
+        let bounds = CGRect(x: 450, y: 658, width: 240, height: 20)
+        for question in ["진행할까요?", "갈까?"] {
+            #expect(PreviousMessage.render([(question, bounds)], for: field("O")) == question)
+        }
+        for label in ["오후 2:15", "보낸편지함", "닫기"] {
+            #expect(PreviousMessage.render([(label, bounds)], for: field("O")) == nil)
+        }
+    }
+
     @Test func keepsAdjacentParagraphsInReadingOrder() {
         let lines = [
             ("다시 실행할까요?", CGRect(x: 430, y: 660, width: 360, height: 20)),

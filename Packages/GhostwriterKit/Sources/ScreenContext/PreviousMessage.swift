@@ -15,7 +15,7 @@ public enum PreviousMessage {
             let frame = item.frame
             guard !frame.isEmpty, frame.maxY <= box.minY + 2,
                   box.minX < frame.midX, frame.midX < box.maxX,
-                  let text = ScreenText.cleaned(item.text),
+                  let text = ScreenText.cleaned(item.text, keepShortQuestions: true),
                   text != field.textBefore, text != field.windowTitle, text != field.app.name
             else { return nil }
             return TextChunk(text: text, frame: frame)

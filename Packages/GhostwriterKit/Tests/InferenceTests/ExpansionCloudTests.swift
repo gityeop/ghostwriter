@@ -35,6 +35,19 @@ import Testing
         #expect(!ExpansionCloud.Failure.http(429).needsAPIKey)
     }
 
+    @Test func onlyAllowlistedErrorCodesCanReachDiagnostics() throws {
+        let cloud = try ExpansionCloud(backend: .openAI, endpoint: endpoint, model: "gpt-6-luna")
+        let quota = Data(#"{"error":{"code":"insufficient_quota","message":"do not log this"}}"#.utf8)
+        #expect(throws: ExpansionCloud.Failure.http(429, code: .insufficientQuota)) {
+            try cloud.decode(quota, status: 429)
+        }
+        let untrusted = Data(#"{"error":{"code":"untrusted server text","message":"do not log this"}}"#.utf8)
+        #expect(throws: ExpansionCloud.Failure.http(400)) { try cloud.decode(untrusted, status: 400) }
+        #expect(ExpansionCloud.Failure.http(400).diagnostic == "http(400) unspecified")
+        #expect(throws: ExpansionCloud.Failure.http(503)) { try cloud.decode(Data(), status: 503) }
+        #expect(throws: ExpansionCloud.Failure.invalidResponse) { try cloud.decode(Data(), status: 200) }
+    }
+
     @Test func anthropicContract() throws {
         let cloud = try ExpansionCloud(backend: .anthropic, endpoint: endpoint, model: "two")
         let key = UUID().uuidString
