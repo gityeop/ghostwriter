@@ -60,7 +60,7 @@ enum ModelStatus: Equatable {
 struct AttentionIssue: Identifiable, Equatable {
     enum Kind: String {
         case accessibility, noModel, modelFailed, secureInput, macOSPredictions, foundationModelsUnavailable,
-            databaseUnavailable
+            databaseUnavailable, expansion
     }
 
     enum Severity: Comparable {
@@ -151,6 +151,9 @@ final class AppState {
             issues.append(AttentionIssue(kind: .modelFailed, title: "The AI model failed to load: \(message)", severity: .critical))
         case .downloading, .loading, .ready, .unloadedWhileOff:
             break
+        }
+        if let expansionIssue {
+            issues.append(AttentionIssue(kind: .expansion, title: expansionIssue, severity: .warning))
         }
         if secureInputActive {
             issues.append(AttentionIssue(kind: .secureInput, title: "Secure Input is on and blocks Ghostwriter's keys", severity: .warning))

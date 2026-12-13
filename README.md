@@ -42,9 +42,10 @@ to a coding agent or a reply to the sender. **Tab replaces the draft.** Keep typ
 If an app keeps Tab or blocks window context, expansion is off there.
 
 Cloud mode supports HTTPS endpoints using OpenAI Chat Completions or Anthropic Messages.
-Choose the endpoint and model in Suggestions. In Keychain Access, create a generic password with the name
-`com.mshl.ghostwriter.expansion` and the account shown under that endpoint. The password is your API key.
-Ghostwriter only reads that item. The evaluation CLI login is separate from the app's API credentials.
+Choose the endpoint and model in Suggestions. Enter your **API 키** and click **키체인에 저장** to save
+or replace the key in this Mac’s Keychain for that provider and host. The field stays blank for saved keys.
+If a request needs a key, use the warning in the menu bar to return to Suggestions.
+The evaluation CLI login is separate from the app's API credentials.
 See the [Korean benchmark](eval/golden/README.md#풀어쓰기-골든셋) for examples and scoring.
 
 ## Privacy

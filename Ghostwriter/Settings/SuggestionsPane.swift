@@ -134,15 +134,15 @@ private struct ExpansionSettings: View {
                     TextField("HTTPS endpoint", text: openAI ? $preferences.openAIEndpoint : $preferences.anthropicEndpoint)
                     TextField("Model", text: openAI ? $preferences.openAIModel : $preferences.anthropicModel)
                     if let cloud = try? preferences.expansionCloud() {
-                        Text("In Keychain Access, create a password named \(ExpansionCloud.keychainService) with account \(cloud.account). Use the API key as the password.")
-                            .textSelection(.enabled).foregroundStyle(.secondary)
+                        ExpansionKeyEditor(cloud: cloud).id(cloud.account)
                     } else {
                         Text("Enter a model and an HTTPS endpoint without credentials or query parameters.")
                     }
                 }
                 if !preferences.screenContextEnabled {
                     Text("Enable window text in Context to expand reactions.").foregroundStyle(.secondary)
-                } else if let issue = appState.expansionIssue {
+                }
+                if let issue = appState.expansionIssue {
                     Label(issue, systemImage: "info.circle").foregroundStyle(.secondary)
                 }
             }
@@ -161,6 +161,50 @@ private struct ExpansionSettings: View {
             return
         }
         preferences.expansionGGUF = url.path
+    }
+}
+
+private struct ExpansionKeyEditor: View {
+    let cloud: ExpansionCloud
+    @Environment(AppState.self) private var appState
+    @State private var draft = ""
+    @State private var saving = false
+    @State private var saved = false
+
+    var body: some View {
+        LabeledContent("API 키") {
+            SecureField("API 키", text: $draft, prompt: Text("새 키 입력"))
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .frame(minWidth: 140, maxWidth: 260)
+                .onChange(of: draft) { if !draft.isEmpty { saved = false } }
+                .onDisappear { draft = "" }
+            Button("키체인에 저장") { save() }
+                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+        .disabled(saving)
+        if saved {
+            Label("API 키를 이 Mac의 키체인에 저장했습니다.", systemImage: "checkmark.circle")
+        } else {
+            Text("클라우드 풀어쓰기에는 API 키가 필요합니다. 저장된 키는 표시하지 않습니다.")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func save() {
+        let key = draft
+        saving = true
+        Task {
+            defer { saving = false }
+            do {
+                try await cloud.saveKey(key)
+                draft = ""
+                saved = true
+                appState.expansionIssue = nil
+            } catch {
+                appState.expansionIssue = "API 키를 저장하지 못했습니다. 키체인 접근을 확인해 주세요."
+            }
+        }
     }
 }
 
@@ -231,7 +275,7 @@ enum SuggestionsSetting: SettingKey {
     var text: SettingText {
         switch self {
         case .showSuggestions: SettingText("Show suggestions", keywords: ["enable", "disable", "completions", "autocomplete"])
-        case .expand: SettingText("Expand short reactions · 풀어쓰기", keywords: ["prompt", "reaction", "cloud", "local", "GGUF", "OpenAI", "Anthropic", "답장"])
+        case .expand: SettingText("Expand short reactions · 풀어쓰기", keywords: ["prompt", "reaction", "cloud", "local", "GGUF", "OpenAI", "Anthropic", "API key", "API 키", "키체인", "답장"])
         case .length: SettingText("Suggestion length", subtitle: "Shorter suggestions are right more often. Medium suits most writing.", keywords: ["words", "short", "long", "completions"])
         case .insideText: SettingText("Complete inside existing text", subtitle: "Also suggest when there is text after the cursor on the same line.", keywords: ["mid-line", "middle", "cursor"])
         case .drafts: SettingText("Longer drafts on demand", subtitle: "A shortcut writes a sentence or a paragraph from where you are. Set it in Shortcuts.", keywords: ["paragraph", "sentence", "draft"])

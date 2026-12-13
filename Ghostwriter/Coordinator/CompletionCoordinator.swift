@@ -771,10 +771,19 @@ final class CompletionCoordinator {
                 ), in: latest)
             } catch {
                 guard !Task.isCancelled, self.inFlight?.id == id else { return }
-                self.appState.expansionIssue = self.preferences.expansionBackend == .local
-                    ? "Check the selected instruction model."
-                    : "Check the endpoint, model name and API key in Keychain Access."
-                Self.log.error("Expansion request failed for \(self.preferences.expansionBackend.rawValue, privacy: .public)")
+                if let failure = error as? ExpansionCloud.Failure, failure.needsAPIKey {
+                    let issue = "Suggestions에서 풀어쓰기 API 키를 입력하고 키체인에 저장해 주세요."
+                    if self.appState.expansionIssue != issue, let latest = self.field,
+                       reaction.matches(latest, original: snapshot) {
+                        self.showNotice(Badge("API 키 필요 · Settings → Suggestions", icon: .alert), in: latest)
+                    }
+                    self.appState.expansionIssue = issue
+                } else {
+                    self.appState.expansionIssue = backend == .local
+                        ? "Check the selected instruction model."
+                        : "Check the endpoint, model name and API key in Suggestions."
+                }
+                Self.log.error("Expansion request failed for \(backend.rawValue, privacy: .public)")
             }
         }
         lastInline = (snapshot.id, reaction.anchor, "")

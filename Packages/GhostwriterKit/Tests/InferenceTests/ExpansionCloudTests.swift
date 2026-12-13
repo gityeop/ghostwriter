@@ -1,5 +1,6 @@
 import Foundation
 import GWCore
+import Security
 import Testing
 @testable import Inference
 
@@ -17,12 +18,21 @@ import Testing
         let data = try #require(request.httpBody)
         #expect(!String(decoding: data, as: UTF8.self).contains(key))
         let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(body["model"] as? String == "gpt-6-luna")
         #expect(body["store"] as? Bool == false)
         #expect(body["reasoning_effort"] as? String == "low")
         #expect((body["messages"] as? [[String: String]])?.map { $0["content"] } == [prompt.system, prompt.user])
         let answer = Data(#"{"choices":[{"message":{"content":"옮기지 말아 주세요."},"finish_reason":"stop"}]}"#.utf8)
         #expect(try cloud.decode(answer, status: 200) == "옮기지 말아 주세요.")
         #expect(throws: ExpansionCloud.Failure.http(401)) { try cloud.decode(answer, status: 401) }
+    }
+
+    @Test func missingOrRejectedKeysNeedSetup() {
+        #expect(ExpansionCloud.Failure.keychain(errSecItemNotFound).needsAPIKey)
+        #expect(ExpansionCloud.Failure.keychain(errSecDecode).needsAPIKey)
+        #expect(ExpansionCloud.Failure.http(401).needsAPIKey)
+        #expect(!ExpansionCloud.Failure.keychain(errSecInteractionNotAllowed).needsAPIKey)
+        #expect(!ExpansionCloud.Failure.http(429).needsAPIKey)
     }
 
     @Test func anthropicContract() throws {

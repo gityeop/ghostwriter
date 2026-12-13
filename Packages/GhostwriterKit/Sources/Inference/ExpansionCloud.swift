@@ -14,7 +14,7 @@ public enum ExpansionBackend: String, CaseIterable, Sendable {
     }
 }
 
-/// The service and account are stable, nonsecret names shown in Settings. The app never saves a key.
+/// Provider and host identify a keychain item. Settings never loads its value into the editor.
 public struct ExpansionCloud: Sendable, Equatable {
     public static let keychainService = "com.mshl.ghostwriter.expansion"
     public let backend: ExpansionBackend
@@ -27,6 +27,13 @@ public struct ExpansionCloud: Sendable, Equatable {
         case keychain(OSStatus)
         case invalidResponse
         case http(Int)
+
+        public var needsAPIKey: Bool {
+            switch self {
+            case .keychain(errSecItemNotFound), .keychain(errSecDecode), .http(401): true
+            default: false
+            }
+        }
     }
 
     public init(backend: ExpansionBackend, endpoint: String, model: String) throws {
@@ -40,14 +47,32 @@ public struct ExpansionCloud: Sendable, Equatable {
         account = "\(backend.rawValue)@\(host)"
     }
 
-    private func readKey() throws -> String {
-        let query: [String: Any] = [
+    private var keychainItem: [String: Any] {
+        [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: Self.keychainService,
             kSecAttrAccount as String: account,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne,
         ]
+    }
+
+    @concurrent
+    public func saveKey(_ key: String) async throws {
+        let value = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { throw Failure.configuration }
+        let data = Data(value.utf8)
+        var item = keychainItem
+        item[kSecValueData as String] = data
+        var status = SecItemAdd(item as CFDictionary, nil)
+        if status == errSecDuplicateItem {
+            status = SecItemUpdate(keychainItem as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        }
+        guard status == errSecSuccess else { throw Failure.keychain(status) }
+    }
+
+    private func readKey() throws -> String {
+        var query = keychainItem
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         guard status == errSecSuccess else { throw Failure.keychain(status) }

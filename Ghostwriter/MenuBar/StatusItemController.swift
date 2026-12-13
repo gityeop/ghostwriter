@@ -373,6 +373,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             windows.showOnboarding([.access])
         case .noModel, .modelFailed:
             windows.showSettings(.model)
+        case .expansion:
+            windows.showSettings(.suggestions)
         case .macOSPredictions:
             SystemSettings.keyboard.open()
         case .foundationModelsUnavailable:
