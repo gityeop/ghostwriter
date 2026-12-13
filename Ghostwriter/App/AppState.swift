@@ -93,6 +93,7 @@ final class AppState {
     var unreadableTerminals: Set<String> = []
 
     var modelStatus: ModelStatus = .notInstalled
+    var expansionIssue: String?
     var accessibilityGranted = false
     var screenRecordingGranted = false
     var screenRecordingAllowedInSettings = false {

@@ -6,6 +6,7 @@ import Proofing
 struct ActiveSuggestion: Equatable {
     enum Kind: Equatable {
         case completion
+        case expansion
         case draft
         case typos([TypoFix])
     }
@@ -23,11 +24,13 @@ struct ActiveSuggestion: Equatable {
     /// What an accept of `chunk` puts in the field. The composing character's target takes its place when the
     /// field shows it differently.
     func insertion(of chunk: String) -> (text: String, replacing: Int) {
+        if kind == .expansion { return (text, anchor.count) }
         guard let composing, composing != anchor.last else { return (chunk, 0) }
         return (String(composing) + chunk, 1)
     }
 
     func advanced(to textBefore: String) -> ActiveSuggestion? {
+        if kind == .expansion { return textBefore == anchor ? self : nil }
         if case .typos = kind {
             return textBefore == anchor ? self : nil
         }

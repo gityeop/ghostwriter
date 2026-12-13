@@ -1,4 +1,5 @@
 import GWCore
+import Inference
 import IOKit.ps
 import SwiftUI
 
@@ -12,6 +13,11 @@ struct SuggestionsPane: View {
         SettingsPaneView(pane: .suggestions) {
             Section {
                 SettingRow(SuggestionsSetting.showSuggestions, isOn: $preferences.completionsEnabled)
+            }
+
+            ExpansionSettings()
+
+            Section {
                 SettingRow(SuggestionsSetting.length) {
                     Picker("Suggestion length", selection: $preferences.completionLength) {
                         ForEach(CompletionLength.allCases) { length in
@@ -24,10 +30,13 @@ struct SuggestionsPane: View {
                 SettingRow(SuggestionsSetting.insideText, isOn: $preferences.midLineEnabled)
                 SettingRow(SuggestionsSetting.drafts, isOn: $preferences.draftEnabled)
             }
+            .disabled(preferences.expansionEnabled)
 
             Section {
                 SettingRow(SuggestionsSetting.punctuation, isOn: $preferences.includeTrailingPunctuation)
+                    .disabled(preferences.expansionEnabled)
                 SettingRow(SuggestionsSetting.space, isOn: $preferences.includeTrailingSpace)
+                    .disabled(preferences.expansionEnabled)
                 SettingRow(SuggestionsSetting.escape) {
                     Picker("When you press Escape", selection: $preferences.escapeBehavior) {
                         ForEach(EscapeBehavior.allCases) { Text($0.title).tag($0) }
@@ -38,7 +47,8 @@ struct SuggestionsPane: View {
             } header: {
                 Text("Accepting")
             } footer: {
-                Text("The keys that accept a suggestion are set in Shortcuts.")
+                Text(preferences.expansionEnabled ? "Tab replaces the whole reaction. Escape dismisses the preview." :
+                    "The keys that accept a suggestion are set in Shortcuts.")
             }
 
             Section {
@@ -62,18 +72,20 @@ struct SuggestionsPane: View {
 
             BatterySection()
 
-            Section {
-                PracticeField(text: $practiceText, placeholder: "Type the start of a sentence and pause\u{2026}")
-                    .frame(height: 90)
-                    .settingsSearchTarget(SuggestionsSetting.tryIt)
-                if let blocker {
-                    Label(blocker, systemImage: "info.circle")
-                        .foregroundStyle(.secondary)
+            if !preferences.expansionEnabled {
+                Section {
+                    PracticeField(text: $practiceText, placeholder: "Type the start of a sentence and pause\u{2026}")
+                        .frame(height: 90)
+                        .settingsSearchTarget(SuggestionsSetting.tryIt)
+                    if let blocker {
+                        Label(blocker, systemImage: "info.circle")
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Try it here")
+                } footer: {
+                    Text("Changes above apply here at once. What you type here is not saved or counted in Statistics.")
                 }
-            } header: {
-                Text("Try it here")
-            } footer: {
-                Text("Changes above apply here at once. What you type here is not saved or counted in Statistics.")
             }
         }
     }
@@ -88,6 +100,65 @@ struct SuggestionsPane: View {
         case .notInstalled: return "Download a model in Model to get suggestions."
         case .failed: return "The model failed to load. See Model."
         }
+    }
+}
+
+private struct ExpansionSettings: View {
+    @Environment(Preferences.self) private var preferences
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        @Bindable var preferences = preferences
+        Section {
+            Toggle("Expand short reactions · 풀어쓰기", isOn: $preferences.expansionEnabled)
+            if preferences.expansionEnabled {
+                Picker("Model provider", selection: $preferences.expansionBackend) {
+                    ForEach(ExpansionBackend.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                if preferences.expansionBackend == .local {
+                    LabeledContent("Instruction model") {
+                        Text(preferences.expansionGGUF.isEmpty ? "None selected" : URL(filePath: preferences.expansionGGUF).lastPathComponent)
+                            .lineLimit(1).truncationMode(.middle).help(preferences.expansionGGUF)
+                        Button("Choose GGUF…") { chooseModel() }
+                    }
+                    Text("Choose a ChatML, Llama 3 or EXAONE 4 instruction model. Screen text stays on this Mac.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    Label("Cloud mode sends the short draft and nearby on-screen message text outside this Mac to the endpoint below.",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                    let openAI = preferences.expansionBackend == .openAI
+                    TextField("HTTPS endpoint", text: openAI ? $preferences.openAIEndpoint : $preferences.anthropicEndpoint)
+                    TextField("Model", text: openAI ? $preferences.openAIModel : $preferences.anthropicModel)
+                    if let cloud = try? preferences.expansionCloud() {
+                        Text("In Keychain Access, create a password named \(ExpansionCloud.keychainService) with account \(cloud.account). Use the API key as the password.")
+                            .textSelection(.enabled).foregroundStyle(.secondary)
+                    } else {
+                        Text("Enter a model and an HTTPS endpoint without credentials or query parameters.")
+                    }
+                }
+                if !preferences.screenContextEnabled {
+                    Text("Enable window text in Context to expand reactions.").foregroundStyle(.secondary)
+                } else if let issue = appState.expansionIssue {
+                    Label(issue, systemImage: "info.circle").foregroundStyle(.secondary)
+                }
+            }
+        } footer: {
+            Text("Pause after a short draft such as “동의”, “X” or “테스트 먼저” (up to 16 characters). Tab replaces it with one Korean instruction or reply. Keep typing or press Escape to dismiss.")
+        }
+    }
+
+    private func chooseModel() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard url.pathExtension.lowercased() == "gguf" else {
+            appState.expansionIssue = "Choose a GGUF model file."
+            return
+        }
+        preferences.expansionGGUF = url.path
     }
 }
 

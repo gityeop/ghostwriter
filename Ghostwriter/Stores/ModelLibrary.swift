@@ -177,7 +177,7 @@ final class ModelLibrary {
     }
 
     private func updateStatus() {
-        guard activeModel == nil else { return }
+        guard !preferences.expansionEnabled, activeModel == nil else { return }
         if let progress = downloadProgress.values.max() {
             appState.modelStatus = .downloading(progress: progress)
         } else {

@@ -141,6 +141,7 @@ final class CompletionCoordinator {
         followFeatureShortcuts()
         followPracticeField()
         followTerminalAgentPrompts()
+        followExpansionSettings()
         followActiveApp()
         followSuggestionSwitch()
         startMonitorsWhenTrusted()
@@ -220,7 +221,7 @@ final class CompletionCoordinator {
     }
 
     private var readsRecentWindows: Bool {
-        preferences.screenContextEnabled && preferences.recentWindowEnabled
+        !preferences.expansionEnabled && preferences.screenContextEnabled && preferences.recentWindowEnabled
     }
 
     private func setUpRecentWindows() {
@@ -320,7 +321,7 @@ final class CompletionCoordinator {
         field = snapshot
         appState.lastFieldApp = snapshot.app
         recorder.begin(snapshot)
-        loadContext(for: snapshot)
+        if !preferences.expansionEnabled { loadContext(for: snapshot) }
         if preferences.midLineEnabled {
             overlay.prepareBackground(for: snapshot)
         }
@@ -363,6 +364,7 @@ final class CompletionCoordinator {
         // request for this shorter text would only send the engine back.
         let lagging = !typedSinceRead.isEmpty
         let titleChanged = snapshot.windowTitle != field?.windowTitle
+        let conversationChanged = titleChanged || snapshot.url != field?.url || snapshot.transcript != field?.transcript
         let sameText = field.map {
             $0.id == snapshot.id && $0.textBefore == snapshot.textBefore && $0.textAfter == snapshot.textAfter
                 && $0.selectedText == snapshot.selectedText
@@ -387,6 +389,24 @@ final class CompletionCoordinator {
             selectionMoved(in: snapshot)
         }
         recorder.update(snapshot)
+        if preferences.expansionEnabled {
+            if conversationChanged, sameText {
+                dismissExpansion()
+                return
+            }
+            if sameText, !lagging, suggestion?.kind == .expansion,
+               let current = suggestion, let reaction = ShortReaction(snapshot), reaction.anchor == current.anchor {
+                show(current, in: snapshot)
+                return
+            }
+            hideSuggestion()
+            guard !lagging, isTyping, deleteSettle == nil else {
+                cancelGeneration()
+                return
+            }
+            requestCompletion(for: snapshot)
+            return
+        }
         if titleChanged, let context, ContinuousClock.now - context.loadedAt > Self.contextReloadAge {
             // Recent contexts are kept: titles also change with edit markers right after focus.
             Self.log.info("Reloading context: the window title changed")
@@ -527,6 +547,11 @@ final class CompletionCoordinator {
         if selectionActions.isPassive {
             selectionActions.dismiss()
         }
+        if preferences.expansionEnabled, event.kind != .other {
+            cancelGeneration()
+            hideSuggestion()
+            lastTyping = nil
+        }
         switch event.kind {
         case .character:
             lastTyping = .now
@@ -566,7 +591,7 @@ final class CompletionCoordinator {
             keyCommitPending = true
             scheduleRefresh()
         case .returnKey, .tab:
-            if isComposing { lastTyping = .now }
+            if isComposing, !preferences.expansionEnabled { lastTyping = .now }
             typedTail = ""
             editedSinceRead = true
             hideSuggestion()
@@ -618,6 +643,10 @@ final class CompletionCoordinator {
             guard let self else { return }
             deleteSettle = nil
             guard let field else { return }
+            if preferences.expansionEnabled {
+                requestCompletion(for: field)
+                return
+            }
             if showEmojiPickerIfNeeded(for: field) || checkTyposIfNeeded(for: field) {
                 cancelGeneration()
                 return
@@ -664,11 +693,127 @@ final class CompletionCoordinator {
         }
     }
 
+    // MARK: Short reaction expansion
+
+    private func followExpansionSettings() {
+        withObservationTracking {
+            guard preferences.expansionEnabled else { return }
+            _ = preferences.expansionBackend
+            _ = preferences.expansionGGUF
+            _ = preferences.openAIEndpoint
+            _ = preferences.openAIModel
+            _ = preferences.anthropicEndpoint
+            _ = preferences.anthropicModel
+            _ = preferences.screenContextEnabled
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.dismissExpansion()
+                self.appState.expansionIssue = nil
+                self.contextTask?.cancel()
+                self.contextTask = nil
+                self.context = nil
+                self.typoCheck?.cancel()
+                self.models.reconcile()
+                if self.preferences.expansionEnabled {
+                    self.recentWindows.reset()
+                } else if let field = self.field {
+                    self.loadContext(for: field)
+                }
+                self.followExpansionSettings()
+            }
+        }
+    }
+
+    private func mayExpand(_ snapshot: FieldSnapshot) -> Bool {
+        guard preferences.expansionEnabled, preferences.screenContextEnabled, isOnEverywhere,
+              !appState.isPaused(bundleID: snapshot.app.bundleID), case .ready = appState.modelStatus,
+              typedSinceRead.isEmpty, InputSource.current != .inputMethod || isCommitted(snapshot) else { return false }
+        let rule = rule(for: snapshot)
+        return rule.completionsEnabled != false && rule.screenContextEnabled != false && rule.tabAcceptEnabled != false
+    }
+
+    private func requestExpansion(for snapshot: FieldSnapshot, forced: Bool) {
+        guard mayExpand(snapshot), let reaction = ShortReaction(snapshot),
+              forced || !(isBrieflyPaused || (power.isOnBattery && preferences.batteryOnDemandOnly)) else {
+            cancelGeneration()
+            return
+        }
+        if !forced, inFlight != nil, lastInline?.field == snapshot.id, lastInline?.textBefore == reaction.anchor { return }
+        cancelGeneration()
+        generationCount += 1
+        let id = generationCount
+        let backend = preferences.expansionBackend
+        let task = Task { [weak self] in
+            guard let self else { return }
+            defer { self.generationFinished(id) }
+            do {
+                if !forced { try await Task.sleep(for: .milliseconds(ShortReaction.pauseMilliseconds)) }
+                guard !Task.isCancelled, self.inFlight?.id == id, let current = self.field,
+                      reaction.matches(current, original: snapshot), self.mayExpand(current),
+                      let message = await self.screen.previousMessage(for: current),
+                      !Task.isCancelled, self.inFlight?.id == id, self.mayExpand(current),
+                      self.preferences.expansionBackend == backend else { return }
+                let prompt = InstructionPrompt(reaction: reaction, message: message)
+                let output: String
+                if backend == .local {
+                    output = try await self.services.engine.expand(prompt)
+                } else {
+                    let cloud = try self.preferences.expansionCloud()
+                    output = try await cloud.expand(prompt)
+                }
+                guard !Task.isCancelled, self.inFlight?.id == id, let latest = self.field,
+                      reaction.matches(latest, original: snapshot), self.mayExpand(latest) else { return }
+                self.appState.expansionIssue = nil
+                guard let text = InstructionPrompt.preview(output, for: reaction) else { return }
+                self.show(ActiveSuggestion(
+                    fieldID: latest.id, anchor: reaction.anchor, candidates: [text], kind: .expansion
+                ), in: latest)
+            } catch {
+                guard !Task.isCancelled, self.inFlight?.id == id else { return }
+                self.appState.expansionIssue = self.preferences.expansionBackend == .local
+                    ? "Check the selected instruction model."
+                    : "Check the endpoint, model name and API key in Keychain Access."
+                Self.log.error("Expansion request failed for \(self.preferences.expansionBackend.rawValue, privacy: .public)")
+            }
+        }
+        lastInline = (snapshot.id, reaction.anchor, "")
+        inFlight = (id, .inline, task)
+    }
+
+    private func dismissExpansion() {
+        lastTyping = nil
+        hideAll()
+        cancelGeneration()
+    }
+
+    private func acceptExpansion() {
+        guard let shown = suggestion, shown.kind == .expansion, let snapshot = field,
+              let reaction = ShortReaction(snapshot), reaction.anchor == shown.anchor else { return }
+        dismissExpansion()
+        // AX changes can arrive after the key event. Re-read before selecting the entire short draft.
+        Task { [weak self, tracker] in
+            guard let current = await tracker.snapshot(), let self, self.lastTyping == nil,
+                  self.field?.id == shown.fieldID, self.mayExpand(current),
+                  NSWorkspace.shared.frontmostApplication?.processIdentifier == current.app.pid,
+                  reaction.matches(current, original: snapshot) else { return }
+            let insertion = shown.insertion(of: shown.text)
+            _ = self.followInsertion(insertion, into: current)
+            self.typedTail = ""
+            self.insert(insertion, into: current, kind: .full)
+            self.scheduleRefresh(after: .milliseconds(40), afterInsertion: true)
+        }
+    }
+
     // MARK: Generation
 
     /// Inline text changes replace the running request without cancelling the engine: it keeps whatever of its
     /// search still fits the new text.
     private func requestCompletion(for read: FieldSnapshot, mode: CompletionRequest.Mode = .inline, forced: Bool = false) {
+        if preferences.expansionEnabled {
+            if mode == .inline { requestExpansion(for: read, forced: forced) }
+            return
+        }
         let snapshot = withoutComposedLetter(read)
         guard mayComplete(snapshot, forced: forced) else {
             cancelGeneration()
@@ -1020,13 +1165,14 @@ final class CompletionCoordinator {
         var appearance = overlay.appearance
         appearance.opacity = preferences.overlayOpacity
         overlay.appearance = appearance
-        let wraps = next.kind == .draft || (!snapshot.isMidLine && snapshot.fieldFrame.height > snapshot.caretRect.height * 2.5)
+        let expands = next.kind == .expansion
+        let wraps = expands || next.kind == .draft || (!snapshot.isMidLine && snapshot.fieldFrame.height > snapshot.caretRect.height * 2.5)
         let shown = if case .typos(let fixes) = next.kind {
             showTypos(fixes, in: snapshot)
         } else {
             overlay.show(
-                next.text, for: snapshot, multiline: wraps,
-                hint: preferences.showsAcceptKeyHint ? Self.hintName(acceptKey(for: snapshot)) : nil
+                expands ? " → " + next.text : next.text, for: snapshot, multiline: wraps,
+                hint: preferences.showsAcceptKeyHint ? Self.hintName(expands ? .tab : acceptKey(for: snapshot)) : nil
             )
         }
         guard shown else {
@@ -1071,6 +1217,13 @@ final class CompletionCoordinator {
     // MARK: Accept keys
 
     private func bindSuggestionKeys(for snapshot: FieldSnapshot) {
+        if suggestion?.kind == .expansion {
+            bindKeys([
+                (.tab, { [weak self] in self?.acceptExpansion() }),
+                (.escape, { [weak self] in self?.dismissExpansion() }),
+            ], for: snapshot)
+            return
+        }
         let bindings: [(HotKey, @MainActor @Sendable () -> Void)] = [
             (preferences.acceptFullKey, { [weak self] in self?.acceptAll() }),
             (preferences.acceptWordKey, { [weak self] in self?.acceptWord() }),

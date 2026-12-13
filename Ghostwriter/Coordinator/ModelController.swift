@@ -75,6 +75,25 @@ final class ModelController {
     }
 
     func reconcile() {
+        if preferences.expansionEnabled {
+            if !suggestionsOn {
+                appState.modelStatus = .unloadedWhileOff
+                load(nil)
+            } else if preferences.expansionBackend != .local {
+                load(nil)
+                appState.modelStatus = .ready(name: preferences.expansionBackend.title)
+            } else if memoryIsCritical {
+                load(nil)
+                appState.modelStatus = .failed(message: "Paused while memory is low.")
+            } else if preferences.expansionGGUF.isEmpty {
+                load(nil)
+                appState.modelStatus = .notInstalled
+            } else {
+                let url = URL(filePath: preferences.expansionGGUF)
+                load((id: "expansion:" + url.path, url: url, name: url.lastPathComponent))
+            }
+            return
+        }
         let choice = ModelChoice.choose(
             active: services.models.activeModel,
             installed: services.models.models.filter(services.models.isInstalled),
@@ -87,10 +106,16 @@ final class ModelController {
             appState.modelStatus = .unloadedWhileOff
         case .unloadForMemory:
             appState.modelStatus = .failed(message: "Unloaded while memory is low. It reloads when memory frees up.")
-        case .load, .noModel:
+        case .noModel:
+            if services.models.downloadingModels.isEmpty { appState.modelStatus = .notInstalled }
+        case .load:
             break
         }
-        let wanted = choice.model
+        load(choice.model.map { (id: $0.id, url: $0.localURL, name: $0.displayName) })
+    }
+
+    /// The selected mode owns the shared engine, so a cloud selection releases the GGUF.
+    private func load(_ wanted: (id: String, url: URL, name: String)?) {
         guard wanted?.id != loadedID else { return }
         let previous = loadTask
         previous?.cancel()
@@ -104,16 +129,18 @@ final class ModelController {
             return
         }
         appState.modelStatus = .loading
+        let expand = preferences.expansionEnabled
         loadTask = Task { [weak self, engine = services.engine] in
             await previous?.value
             guard !Task.isCancelled else { return }
             do {
-                let info = try await engine.load(modelAt: wanted.localURL, config: EngineConfig())
+                let info = try await engine.load(modelAt: wanted.url, config: expand ? .expansion : EngineConfig())
                 guard !Task.isCancelled, let self else { return }
-                if let tokenizer = engine.tokenizer {
+                if !expand, let tokenizer = engine.tokenizer {
                     self.builder = PromptBuilder(counter: tokenizer)
                 }
-                self.appState.modelStatus = .ready(name: wanted.displayName)
+                self.appState.modelStatus = .ready(name: wanted.name)
+                if expand { return }
                 Self.log.info("Loaded \(info.name, privacy: .public)")
                 await engine.warmUp()
                 guard !Task.isCancelled else { return }
@@ -121,6 +148,12 @@ final class ModelController {
             } catch {
                 guard !Task.isCancelled, let self else { return }
                 self.loadedID = nil
+                if expand {
+                    self.appState.expansionIssue = "Choose a supported instruction GGUF in Suggestions."
+                    self.appState.modelStatus = .failed(message: "Check the expansion model in Suggestions.")
+                    Self.log.error("Expansion model could not be loaded.")
+                    return
+                }
                 self.appState.modelStatus = .failed(message: error.localizedDescription)
                 Self.log.error("Loading \(wanted.id, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
             }

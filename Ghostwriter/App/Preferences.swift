@@ -1,6 +1,7 @@
 import Actions
 import AppKit
 import GWCore
+import Inference
 import Input
 import KeyboardShortcuts
 import Observation
@@ -53,6 +54,49 @@ final class Preferences {
     var completionsEnabled: Bool {
         get { value(\.completionsEnabled, default: true) }
         set { setValue(newValue, \.completionsEnabled) }
+    }
+
+    var expansionEnabled: Bool {
+        get { value(\.expansionEnabled, default: false) }
+        set { setValue(newValue, \.expansionEnabled) }
+    }
+
+    var expansionBackend: ExpansionBackend {
+        get { value(\.expansionBackend, default: .local) }
+        set { setValue(newValue, \.expansionBackend) }
+    }
+
+    var expansionGGUF: String {
+        get { value(\.expansionGGUF, default: "") }
+        set { setValue(newValue, \.expansionGGUF) }
+    }
+
+    var openAIEndpoint: String {
+        get { value(\.openAIEndpoint, default: "https://api.openai.com/v1/chat/completions") }
+        set { setValue(newValue, \.openAIEndpoint) }
+    }
+
+    var openAIModel: String {
+        get { value(\.openAIModel, default: "gpt-6-luna") }
+        set { setValue(newValue, \.openAIModel) }
+    }
+
+    var anthropicEndpoint: String {
+        get { value(\.anthropicEndpoint, default: "https://api.anthropic.com/v1/messages") }
+        set { setValue(newValue, \.anthropicEndpoint) }
+    }
+
+    var anthropicModel: String {
+        get { value(\.anthropicModel, default: "claude-haiku-5-5") }
+        set { setValue(newValue, \.anthropicModel) }
+    }
+
+    func expansionCloud() throws -> ExpansionCloud {
+        let openAI = expansionBackend == .openAI
+        return try ExpansionCloud(
+            backend: expansionBackend, endpoint: openAI ? openAIEndpoint : anthropicEndpoint,
+            model: openAI ? openAIModel : anthropicModel
+        )
     }
 
     var appScope: AppScope {
@@ -421,6 +465,7 @@ extension PreferenceValue where Self: RawRepresentable, RawValue: PreferenceValu
 }
 
 extension CompletionLength: PreferenceValue {}
+extension ExpansionBackend: PreferenceValue {}
 extension EscapeBehavior: PreferenceValue {}
 extension AppScope: PreferenceValue {}
 extension SettingsPane: PreferenceValue {}

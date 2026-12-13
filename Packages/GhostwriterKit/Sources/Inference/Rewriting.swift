@@ -18,6 +18,10 @@ extension Session {
     /// ones the model picks itself. The result is the plain greedy continuation; the draft only saves decodes.
     func rewrite(prompt: String, draft: String, maxTokens: Int, lookahead: Int, abort: AbortSignal) throws -> Rewrite {
         let promptTokens = vocabulary.tokenize(prompt, addSpecial: true)
+        return try rewrite(tokens: promptTokens, draft: draft, maxTokens: maxTokens, lookahead: lookahead, abort: abort)
+    }
+
+    func rewrite(tokens promptTokens: [Int32], draft: String, maxTokens: Int, lookahead: Int, abort: AbortSignal) throws -> Rewrite {
         let guesses = vocabulary.tokenize(draft, addSpecial: false)
         // The context must hold the draft and a few tokens more; an output cut beyond that is no longer a copy of it.
         let room = context.contextSize - promptTokens.count - 1

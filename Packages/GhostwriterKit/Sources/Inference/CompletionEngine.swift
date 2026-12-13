@@ -281,6 +281,37 @@ public actor CompletionEngine {
         return try session.score(prompt: prompt, continuation: continuation, abort: abort)
     }
 
+    /// One line, with no completion beams, word splitting or prefix matching.
+    public func expand(_ prompt: InstructionPrompt) throws -> String {
+        guard let session else { throw InferenceError.notLoaded }
+        try Task.checkCancellation()
+        scheduler?.reset()
+        abort.begin(abort.ticket)
+        let tokens = try session.vocabulary.instructionTokens(prompt)
+        let limit = 96
+        guard !tokens.isEmpty, tokens.count + limit < session.context.contextSize else {
+            throw InferenceError.unsupportedModel("the expansion exceeds the context window")
+        }
+        let result = try session.rewrite(tokens: tokens, draft: "", maxTokens: limit, lookahead: 0, abort: abort)
+        return result.tokens == limit ? "" : result.text
+    }
+
+    /// A local binary judge for gw-eval. Only the two answer logits are read; no reply or rationale is generated.
+    public func judge(_ prompt: InstructionPrompt) throws -> Bool {
+        guard let session else { throw InferenceError.notLoaded }
+        scheduler?.reset()
+        abort.begin(abort.ticket)
+        let tokens = try session.vocabulary.instructionTokens(prompt)
+        let no = session.vocabulary.tokenize("0", addSpecial: false)
+        let yes = session.vocabulary.tokenize("1", addSpecial: false)
+        guard no.count == 1, yes.count == 1, !tokens.isEmpty, tokens.count < session.context.contextSize else {
+            throw InferenceError.unsupportedModel("the judge needs single-token digits and room for the question")
+        }
+        var stats = GenerationStats()
+        try session.prefill(tokens, abort: abort, stats: &stats)
+        return session.promptLogits[Int(yes[0])] > session.promptLogits[Int(no[0])]
+    }
+
     /// The greedy continuation of `prompt` to the end of its line, decoded faster when it mostly copies `draft`.
     public nonisolated func rewrite(prompt: String, draft: String, maxTokens: Int, lookahead: Int = 32) async throws -> Rewrite {
         try await rewrite(prompt: prompt, draft: draft, maxTokens: maxTokens, lookahead: lookahead, ticket: abort.ticket)

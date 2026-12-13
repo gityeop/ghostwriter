@@ -47,15 +47,33 @@ final class LlamaVocabulary: TokenCounting, @unchecked Sendable {
             }
         }
         self.init(bytes: bytes, offsets: offsets, flags: flags, bos: llama_vocab_bos(vocab), model: model) { text, addSpecial in
-            let length = Int32(text.utf8.count)
-            var tokens = [Int32](repeating: 0, count: Int(length) + 8)
-            var produced = llama_tokenize(vocab, text, length, &tokens, Int32(tokens.count), addSpecial, false)
-            if produced < 0, produced != Int32.min {
-                tokens = [Int32](repeating: 0, count: Int(-produced))
-                produced = llama_tokenize(vocab, text, length, &tokens, Int32(tokens.count), addSpecial, false)
-            }
-            return Array(tokens.prefix(Int(max(produced, 0))))
+            Self.encode(text, vocab: vocab, addSpecial: addSpecial, parseSpecial: false)
         }
+    }
+
+    private static func encode(_ text: String, vocab: OpaquePointer, addSpecial: Bool, parseSpecial: Bool) -> [Int32] {
+        let length = Int32(text.utf8.count)
+        var tokens = [Int32](repeating: 0, count: Int(length) + 8)
+        var produced = llama_tokenize(vocab, text, length, &tokens, Int32(tokens.count), addSpecial, parseSpecial)
+        if produced < 0, produced != Int32.min {
+            tokens = [Int32](repeating: 0, count: Int(-produced))
+            produced = llama_tokenize(vocab, text, length, &tokens, Int32(tokens.count), addSpecial, parseSpecial)
+        }
+        return Array(tokens.prefix(Int(max(produced, 0))))
+    }
+
+    func instructionTokens(_ prompt: InstructionPrompt) throws -> [Int32] {
+        guard let model, let template = llama_model_chat_template(model.pointer, nil) else {
+            throw InferenceError.unsupportedModel("an instruction model with a chat template is required")
+        }
+        let format = try InstructionFormat(template: String(cString: template))
+        let (system, user, assistant) = format.headers
+        // Only trusted role delimiters may become control tokens. Screen text is always plain text.
+        func header(_ text: String, first: Bool = false) -> [Int32] {
+            Self.encode(text, vocab: model.vocab, addSpecial: first, parseSpecial: true)
+        }
+        return header(system, first: true) + tokenize(prompt.system, addSpecial: false)
+            + header(user) + tokenize(prompt.user, addSpecial: false) + header(assistant)
     }
 
     convenience init(pieces: [[UInt8]], endOfGeneration: Set<Int32>, bos: Int32, tokenize: @escaping (String, Bool) -> [Int32]) {
