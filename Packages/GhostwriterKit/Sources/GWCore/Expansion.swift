@@ -28,7 +28,12 @@ public struct ShortReaction: Sendable, Equatable {
         case .chat: audience = .chat
         case .code, .search: return nil
         case .unknown, .form, .document:
-            audience = ["com.openai.codex", "com.stablyai.orca"].contains(snapshot.app.bundleID) ? .agent : .other
+            // These native composers may expose a generic text area. Leave autocomplete's field kind alone.
+            switch snapshot.app.bundleID {
+            case "com.openai.codex", "com.stablyai.orca": audience = .agent
+            case "com.kakao.KakaoTalkMac": audience = .chat
+            default: audience = .other
+            }
         }
     }
 

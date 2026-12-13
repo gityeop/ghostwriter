@@ -88,11 +88,19 @@ import Testing
         var other = terminal
         other.transcript = "다른 출력"
         #expect(!cue.matches(other, original: terminal))
+    }
+
+    @Test func nativeComposersHaveTheSameAudienceAsTheGoldenCases() {
         for bundle in ["com.openai.codex", "com.stablyai.orca"] {
             var input = field("O", .unknown)
             input.app.bundleID = bundle
             #expect(ShortReaction(input)?.audience == .agent)
         }
+        var message = field("X", .unknown)
+        message.app.bundleID = "com.kakao.KakaoTalkMac"
+        #expect(ShortReaction(message)?.audience == .chat)
+        message.kind = .search
+        #expect(ShortReaction(message) == nil)
     }
 
     @Test func promptPreservesFreeInputAndSeparatesRecipients() throws {

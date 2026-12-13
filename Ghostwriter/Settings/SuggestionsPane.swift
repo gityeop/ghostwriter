@@ -44,6 +44,7 @@ struct SuggestionsPane: View {
                     .pickerStyle(.menu)
                     .fixedSize()
                 }
+                .disabled(preferences.expansionEnabled)
             } header: {
                 Text("Accepting")
             } footer: {
@@ -53,6 +54,7 @@ struct SuggestionsPane: View {
 
             Section {
                 SettingRow(SuggestionsSetting.emoji, isOn: $preferences.emojiEnabled)
+                    .disabled(preferences.expansionEnabled)
             } header: {
                 Text("Emoji")
             }
@@ -64,7 +66,7 @@ struct SuggestionsPane: View {
                     }
                     .frame(width: 200)
                 }
-                SuggestionPreview(opacity: preferences.overlayOpacity)
+                SuggestionPreview(opacity: preferences.overlayOpacity, expands: preferences.expansionEnabled)
                 SettingRow(SuggestionsSetting.keyHint, isOn: $preferences.showsAcceptKeyHint)
             } header: {
                 Text("Appearance")
@@ -164,9 +166,12 @@ private struct ExpansionSettings: View {
 
 private struct SuggestionPreview: View {
     let opacity: Double
+    let expands: Bool
 
     var body: some View {
-        Text("Thanks for the update, I\u{2019}ll \(Text("send the revised draft tomorrow.").foregroundStyle(.primary.opacity(opacity)))")
+        let typed = expands ? "테스트 먼저" : "Thanks for the update, I\u{2019}ll "
+        let suggested = expands ? " → 로그인 오류를 재현하는 테스트부터 작성해 줘." : "send the revised draft tomorrow."
+        Text("\(typed)\(Text(suggested).foregroundStyle(.primary.opacity(opacity)))")
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(10)
             .background(.background, in: .rect(cornerRadius: 8))
@@ -184,7 +189,9 @@ private struct BatterySection: View {
         Section {
             SettingRow(SuggestionsSetting.onDemand, isOn: $preferences.batteryOnDemandOnly)
             SettingRow(SuggestionsSetting.shorterOnBattery, isOn: $preferences.batteryShorterCompletions)
+                .disabled(preferences.expansionEnabled)
             SettingRow(SuggestionsSetting.smallerModel, isOn: $preferences.batterySmallerModel)
+                .disabled(preferences.expansionEnabled)
         } header: {
             Text("On battery power")
         } footer: {
