@@ -1,0 +1,86 @@
+{
+  "name": "dev-luna",
+  "split": "dev",
+  "golden": "9df661c5cf6f",
+  "backend": "codex",
+  "model": "gpt-6-luna",
+  "git": {
+    "branch": "gityeop/expand-prompt",
+    "commit": "21b31e0",
+    "dirty": true
+  },
+  "peakResidentBytes": 15024128,
+  "pauseMilliseconds": 450,
+  "loadMilliseconds": 0,
+  "judge": "gpt-6.3-astra",
+  "metrics": {
+    "all": {
+      "intent": 0.9286,
+      "context": 0.9821,
+      "tone": 0.9643,
+      "grounded": 0.9821,
+      "opposite": 0.0,
+      "score": 92.3054,
+      "similarity": 0.6055,
+      "rows": 56,
+      "shown": 56,
+      "previewP50": 6030.641791993863,
+      "previewP90": 6631.603417029492
+    },
+    "ai-agent": {
+      "intent": 0.8929,
+      "context": 0.9643,
+      "tone": 1.0,
+      "grounded": 0.9643,
+      "opposite": 0.0,
+      "score": 90.6479,
+      "similarity": 0.5826,
+      "rows": 28,
+      "shown": 28,
+      "previewP50": 6040.250667011518,
+      "previewP90": 6516.715125017703
+    },
+    "mail": {
+      "intent": 1.0,
+      "context": 1.0,
+      "tone": 0.9,
+      "grounded": 1.0,
+      "opposite": 0.0,
+      "score": 95.64,
+      "similarity": 0.7139,
+      "rows": 10,
+      "shown": 10,
+      "previewP50": 5962.807459018649,
+      "previewP90": 6223.955583995357
+    },
+    "messenger": {
+      "intent": 1.0,
+      "context": 1.0,
+      "tone": 1.0,
+      "grounded": 1.0,
+      "opposite": 0.0,
+      "score": 96.0655,
+      "similarity": 0.6066,
+      "rows": 11,
+      "shown": 11,
+      "previewP50": 6017.387833006307,
+      "previewP90": 6546.441626001645
+    },
+    "other": {
+      "intent": 0.8571,
+      "context": 1.0,
+      "tone": 0.8571,
+      "grounded": 1.0,
+      "opposite": 0.0,
+      "score": 88.2629,
+      "similarity": 0.5405,
+      "rows": 7,
+      "shown": 7,
+      "previewP50": 6316.579250028178,
+      "previewP90": 6773.095042023126
+    }
+  },
+  "firstPreview": 5738.454499993854,
+  "residentBytes": 14860288,
+  "cliPeakBytes": 274268160
+}

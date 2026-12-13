@@ -1,0 +1,86 @@
+{
+  "name": "dev-q17",
+  "split": "dev",
+  "golden": "9df661c5cf6f",
+  "backend": "llama",
+  "model": "q17.gguf",
+  "git": {
+    "branch": "gityeop/expand-prompt",
+    "commit": "0ca3649",
+    "dirty": true
+  },
+  "peakResidentBytes": 1426472960,
+  "loadMilliseconds": 787.94525,
+  "pauseMilliseconds": 450,
+  "judge": "gpt-6.3-astra",
+  "metrics": {
+    "all": {
+      "intent": 0.3393,
+      "context": 0.7143,
+      "tone": 0.4643,
+      "grounded": 0.5179,
+      "opposite": 0.1607,
+      "score": 43.7145,
+      "similarity": 0.3618,
+      "rows": 56,
+      "shown": 54,
+      "previewP50": 711.132458,
+      "previewP90": 980.429333
+    },
+    "ai-agent": {
+      "intent": 0.25,
+      "context": 0.5714,
+      "tone": 0.4643,
+      "grounded": 0.4286,
+      "opposite": 0.1786,
+      "score": 34.7832,
+      "similarity": 0.2993,
+      "rows": 28,
+      "shown": 27,
+      "previewP50": 813.8725,
+      "previewP90": 1014.662458
+    },
+    "mail": {
+      "intent": 0.5,
+      "context": 1.0,
+      "tone": 0.4,
+      "grounded": 0.4,
+      "opposite": 0.0,
+      "score": 59.804,
+      "similarity": 0.5303,
+      "rows": 10,
+      "shown": 10,
+      "previewP50": 696.734,
+      "previewP90": 756.020417
+    },
+    "messenger": {
+      "intent": 0.1818,
+      "context": 0.7273,
+      "tone": 0.4545,
+      "grounded": 0.6364,
+      "opposite": 0.3636,
+      "score": 33.5836,
+      "similarity": 0.3105,
+      "rows": 11,
+      "shown": 10,
+      "previewP50": 616.865125,
+      "previewP90": 688.365375
+    },
+    "other": {
+      "intent": 0.7143,
+      "context": 0.8571,
+      "tone": 0.5714,
+      "grounded": 0.8571,
+      "opposite": 0.0,
+      "score": 72.3743,
+      "similarity": 0.4518,
+      "rows": 7,
+      "shown": 7,
+      "previewP50": 656.008084,
+      "previewP90": 697.890875
+    }
+  },
+  "firstPreview": 980.429333,
+  "residentBytes": 1426079744,
+  "modelBytes": 1107409472
+}

@@ -1,0 +1,86 @@
+{
+  "name": "dev-haiku",
+  "split": "dev",
+  "golden": "9df661c5cf6f",
+  "backend": "claude",
+  "model": "claude-haiku-5-5",
+  "git": {
+    "branch": "gityeop/expand-prompt",
+    "commit": "0b91634",
+    "dirty": true
+  },
+  "pauseMilliseconds": 450,
+  "loadMilliseconds": 0,
+  "peakResidentBytes": 15138816,
+  "judge": "gpt-6.3-astra",
+  "metrics": {
+    "all": {
+      "intent": 0.8214,
+      "context": 0.8214,
+      "tone": 0.8036,
+      "grounded": 0.7857,
+      "opposite": 0.0,
+      "score": 77.8175,
+      "similarity": 0.4692,
+      "rows": 56,
+      "shown": 48,
+      "previewP50": 3287.2338749611677,
+      "previewP90": 3969.9314580213236
+    },
+    "ai-agent": {
+      "intent": 0.8214,
+      "context": 0.8214,
+      "tone": 0.8214,
+      "grounded": 0.8214,
+      "opposite": 0.0,
+      "score": 78.2,
+      "similarity": 0.427,
+      "rows": 28,
+      "shown": 24,
+      "previewP50": 3677.9754580171516,
+      "previewP90": 4431.538123990929
+    },
+    "mail": {
+      "intent": 0.6,
+      "context": 0.5,
+      "tone": 0.6,
+      "grounded": 0.6,
+      "opposite": 0.0,
+      "score": 55.89,
+      "similarity": 0.4391,
+      "rows": 10,
+      "shown": 6,
+      "previewP50": 2575.2981250436405,
+      "previewP90": 2771.014125009168
+    },
+    "messenger": {
+      "intent": 0.9091,
+      "context": 1.0,
+      "tone": 0.8182,
+      "grounded": 0.8182,
+      "opposite": 0.0,
+      "score": 87.1964,
+      "similarity": 0.5832,
+      "rows": 11,
+      "shown": 11,
+      "previewP50": 2826.4192090056586,
+      "previewP90": 3723.644125028444
+    },
+    "other": {
+      "intent": 1.0,
+      "context": 1.0,
+      "tone": 1.0,
+      "grounded": 0.8571,
+      "opposite": 0.0,
+      "score": 92.8743,
+      "similarity": 0.5017,
+      "rows": 7,
+      "shown": 7,
+      "previewP50": 2773.7730420340795,
+      "previewP90": 3264.798583997689
+    }
+  },
+  "firstPreview": 3291.4561670557196,
+  "residentBytes": 15040512,
+  "cliPeakBytes": 360644608
+}
