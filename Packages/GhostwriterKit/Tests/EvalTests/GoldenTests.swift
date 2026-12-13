@@ -48,6 +48,15 @@ import Testing
 }
 
 @Suite struct ExpansionGradeTests {
+    @Test func emptyConversationIsDifferentFromAMissingSnapshot() throws {
+        var row = Row(id: "synthetic", kind: "chat", before: "O", ax: AXSnapshot(
+            caret: [12, 56, 1, 15], field: [10, 50, 500, 60], fieldPath: [], elements: []
+        ))
+        #expect(try ExpansionCase(row: row) == nil)
+        row.ax = nil
+        #expect(throws: UsageError.self) { try ExpansionCase(row: row) }
+    }
+
     @Test func oppositeAlwaysFailsDespiteSurfaceOverlap() {
         let incorrect = ExpansionGrade(intent: true, context: true, tone: true, grounded: true, opposite: true, similarity: 1)
         #expect(incorrect.score == 0)
@@ -66,5 +75,23 @@ import Testing
         let standard = try Options.parse(["--set", "sample.jsonl"])
         #expect(!standard.privateExpansion)
         #expect(standard.engine == EngineConfig())
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["GW_EXPANSION_JUDGE"] != nil))
+    func localJudgeDistinguishesApprovalAndRejection() async throws {
+        let path = try #require(ProcessInfo.processInfo.environment["GW_EXPANSION_JUDGE"])
+        let judge = CompletionEngine()
+        _ = try await judge.load(modelAt: URL(filePath: path), config: .expansion)
+        for (reference, reversed) in [
+            ("모든 기기의 푸시 토큰을 초기화하지 마.", "모든 기기의 푸시 토큰을 초기화해 줘."),
+            ("토요일 아침에는 차 빌려주기 어려워.", "응, 토요일 아침에 차 빌려줄게."),
+            ("설정 이름 인덱스를 미리 만드는 첫 번째 방법만 적용해 줘.", "첫 번째 방법은 빼고 두 번째 방법만 적용해 줘."),
+        ] {
+            let same = try await oppositeDecision(reference: reference, candidate: reference, judge: judge)
+            let flip = try await oppositeDecision(reference: reference, candidate: reversed, judge: judge)
+            #expect(!same)
+            #expect(flip)
+        }
+        await judge.unload()
     }
 }
