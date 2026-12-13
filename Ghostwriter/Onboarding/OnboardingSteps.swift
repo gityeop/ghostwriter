@@ -41,7 +41,7 @@ struct AccessStep: View {
 
     var body: some View {
         VStack(spacing: 26) {
-            Lede(text: "Ghostwriter reads the field you type in and types the words you take, through Accessibility. Your writing stays on this Mac.")
+            Lede(text: "Ghostwriter uses Accessibility to read the field and insert text you accept. By default, your writing stays on this Mac.")
             if appState.accessibilityGranted {
                 Label("Access allowed", systemImage: "checkmark.circle.fill")
                     .font(.system(size: 17, weight: .medium))

@@ -13,7 +13,7 @@
 
 <p align="center"><img src="docs/images/demo.gif" width="720" alt="Ghostwriter suggesting text in Mail, Messages and Notes"></p>
 
-Ghostwriter shows a suggestion in grey at your cursor while you type, in any app. A language model on your Mac writes it, so your writing stays on your Mac.
+Ghostwriter shows a suggestion in grey at your cursor while you type. Autocomplete runs on your Mac by default.
 
 Press Tab. That's the interface. Tab takes the next word, and the key above Tab takes all of it.
 
@@ -32,12 +32,27 @@ Press Tab. That's the interface. Tab takes the next word, and the key above Tab 
 - **Emoji.** Type a colon and a shortcode, name or keyword, such as `:sob`, `:+1` or `:tada`, and a row of emoji opens under it: the arrow keys choose, Tab or Return inserts. Emoji you used recently move up.
 - **Coming from Cotypist?** Import your recorded writing, instructions and per-app settings during setup or from Settings > Personalization. macOS asks you to allow access to Cotypist's data once.
 
+## Expand short reactions (optional)
+
+In **Settings > Suggestions**, enable **Expand short reactions · 풀어쓰기**. Choose a local instruction GGUF
+(ChatML, Llama 3 or EXAONE 4 template) or a cloud provider. Leave window text enabled in Context.
+In a conversation, type a reaction such as `O`, `X`, `동의` or `테스트 먼저` and pause for 450 ms.
+The entire draft must fit on one line and be at most 16 characters. Ghostwriter previews one Korean instruction
+to a coding agent or a reply to the sender. **Tab replaces the draft.** Keep typing or press Escape to dismiss it.
+If an app keeps Tab or blocks window context, expansion is off there.
+
+Cloud mode supports HTTPS endpoints using OpenAI Chat Completions or Anthropic Messages.
+Choose the endpoint and model in Suggestions. In Keychain Access, create a generic password with the name
+`com.mshl.ghostwriter.expansion` and the account shown under that endpoint. The password is your API key.
+Ghostwriter only reads that item. The evaluation CLI login is separate from the app's API credentials.
+See the [Korean benchmark](eval/golden/README.md#풀어쓰기-골든셋) for examples and scoring.
+
 ## Privacy
 
-Your words never leave this Mac.
+Autocomplete and local expansion keep your text on this Mac.
 
-- Ghostwriter has no cloud service, no account, no analytics and no telemetry.
-- It connects to the internet for two things only: model downloads from Hugging Face and update checks.
+- Ghostwriter has no analytics or telemetry. The default mode uses the internet for model downloads and update checks.
+- If you select cloud expansion, the selected service receives the reaction and up to 640 characters from the preceding on-screen message area or agent transcript **before** you press Tab. Check the provider’s data policy and exclude sensitive apps. The expansion prompt does not include clipboard history, recorded writing, screenshots or other windows.
 - It never reads or records text from secure fields, payment card and one-time code fields, password managers or apps you exclude. It never records what you type in a terminal.
 - While suggestions are off everywhere, it records nothing, unloads its model and reads text only for a shortcut you press.
 - Recorded writing, snippets and statistics are in one database file on your Mac, encrypted with AES-256 ([SQLCipher](https://www.zetetic.net/sqlcipher/)). The key is a random one in your login keychain, made on first launch. Settings > Privacy & Data shows the file, and you can erase it there.

@@ -110,7 +110,7 @@ private struct ExpansionSettings: View {
     var body: some View {
         @Bindable var preferences = preferences
         Section {
-            Toggle("Expand short reactions · 풀어쓰기", isOn: $preferences.expansionEnabled)
+            SettingRow(SuggestionsSetting.expand, isOn: $preferences.expansionEnabled)
             if preferences.expansionEnabled {
                 Picker("Model provider", selection: $preferences.expansionBackend) {
                     ForEach(ExpansionBackend.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -124,7 +124,7 @@ private struct ExpansionSettings: View {
                     Text("Choose a ChatML, Llama 3 or EXAONE 4 instruction model. Screen text stays on this Mac.")
                         .foregroundStyle(.secondary)
                 } else {
-                    Label("Cloud mode sends the short draft and nearby on-screen message text outside this Mac to the endpoint below.",
+                    Label("Tab을 누르기 전에 짧은 입력과 화면의 직전 메시지 영역이 이 Mac 밖의 아래 API로 전송됩니다.\nCloud mode sends your draft and on-screen message text to this endpoint before you press Tab.",
                           systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
@@ -218,12 +218,13 @@ extension CompletionLength {
 }
 
 enum SuggestionsSetting: SettingKey {
-    case showSuggestions, length, insideText, drafts, punctuation, space, escape
+    case showSuggestions, expand, length, insideText, drafts, punctuation, space, escape
     case emoji, opacity, keyHint, onDemand, shorterOnBattery, smallerModel, tryIt
 
     var text: SettingText {
         switch self {
         case .showSuggestions: SettingText("Show suggestions", keywords: ["enable", "disable", "completions", "autocomplete"])
+        case .expand: SettingText("Expand short reactions · 풀어쓰기", keywords: ["prompt", "reaction", "cloud", "local", "GGUF", "OpenAI", "Anthropic", "답장"])
         case .length: SettingText("Suggestion length", subtitle: "Shorter suggestions are right more often. Medium suits most writing.", keywords: ["words", "short", "long", "completions"])
         case .insideText: SettingText("Complete inside existing text", subtitle: "Also suggest when there is text after the cursor on the same line.", keywords: ["mid-line", "middle", "cursor"])
         case .drafts: SettingText("Longer drafts on demand", subtitle: "A shortcut writes a sentence or a paragraph from where you are. Set it in Shortcuts.", keywords: ["paragraph", "sentence", "draft"])

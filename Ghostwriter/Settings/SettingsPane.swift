@@ -54,7 +54,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .snippets: "Short triggers that expand into longer text."
         case .selectionActions: "Rewrite, fix, shorten or translate the text you select."
         case .statistics: "How much Ghostwriter wrote for you."
-        case .privacy: "Everything stays on this Mac. Here is what Ghostwriter keeps, and how to remove it."
+        case .privacy: "See what Ghostwriter stores on this Mac and how to remove it."
         case .updates: "How Ghostwriter finds and installs new versions."
         case .about: "Autocomplete for every app, on this Mac."
         }

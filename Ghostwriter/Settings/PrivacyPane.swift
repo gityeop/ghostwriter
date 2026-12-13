@@ -42,7 +42,7 @@ struct PrivacyPane: View {
                     Button("Show in Finder", action: services.models.revealModelsFolder)
                 }
             } footer: {
-                Text("Ghostwriter connects to the internet only to download models and check for updates.")
+                Text("By default, Ghostwriter connects for model downloads and update checks. Optional cloud expansion sends your short draft and nearby message text to the provider you choose in Suggestions.")
             }
 
             Section {
