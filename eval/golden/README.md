@@ -68,6 +68,8 @@ split alone takes about 4.
 
 ## 풀어쓰기 골든셋
 
+[모델 비교 결과](expand-report.md)와 [사람이 검토할 공개 예문 20건](expand-review.md)을 함께 볼 수 있습니다.
+
 `python3 eval/scripts/build_expansion_set.py`로 공개 합성 사례를 다시 만듭니다.
 `expand.jsonl`은 기존 AX 화면 생성기와 ID 해시 분할 규칙을 씁니다. `before`는 사용자가 쓴 짧은 반응이며
 `truth`와 선택 사항인 `reference`는 입력 전체를 대신할 문장입니다. 이 두 필드는 생성 모델에 전달하지 않습니다.
