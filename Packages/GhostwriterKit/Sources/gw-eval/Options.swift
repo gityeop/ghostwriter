@@ -7,7 +7,9 @@ import Prompting
 import ScreenContext
 
 struct Options {
-    enum Task { case evaluate, bench, score, typing, swap, pause, typos, proofread, decodeCurve, firstRequest }
+    enum Task { case evaluate, bench, score, typing, swap, pause, typos, proofread, decodeCurve, firstRequest, expand }
+    var expansionPromptsOnly = false
+    var privateExpansion = false
     enum Backend { case llama, foundation }
 
     var backend = Backend.llama
@@ -112,6 +114,9 @@ struct Options {
                gw-eval --first-request --set <jsonl> [--limit N (5)] [--warm-up] [--staged]
                        (the first request after each model load against the same request repeated; --warm-up runs the engine's warm-up after each load;
                         --staged stages the row's prompt without its last 5 characters before the first request, as the app does for the focused field)
+               gw-eval --expand --set <public jsonl> --model <instruct gguf> --json <output>
+               gw-eval --expand-prompts --set <public jsonl> --json <output>  (no inference)
+               gw-eval --expand-private --set <local jsonl> --model <gguf> --verify-model <local judge gguf>  (scores only)
                gw-eval --download <catalog id>
         variants: \(Variant.names.joined(separator: ", "))
         """
@@ -174,6 +179,11 @@ struct Options {
                 let name = try value(flag)
                 guard let variant = PromptVariant(rawValue: name) else { throw UsageError("unknown prompt variant \(name)") }
                 options.promptVariant = variant
+            case "--expand", "--expand-prompts", "--expand-private":
+                options.task = .expand
+                options.engine = .expansion
+                options.expansionPromptsOnly = flag == "--expand-prompts"
+                options.privateExpansion = flag == "--expand-private"
             case "--bench": options.task = .bench
             case "--decode-curve": options.task = .decodeCurve
             case "--first-request": options.task = .firstRequest

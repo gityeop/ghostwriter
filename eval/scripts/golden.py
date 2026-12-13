@@ -137,6 +137,8 @@ def file_hash(path):
 
 def run_set(binary, set_path, args, extra, out_dir, label):
     rows = [json.loads(line) for line in Path(set_path).read_text().splitlines() if line.strip()]
+    if any(row.get("source") == "local-only" for row in rows):
+        raise SystemExit("Use expand --private with a local model and local judge for private reactions.")
     if args.split != "all":
         rows = [r for r in rows if r["split"] == args.split]
     if args.limit:
@@ -240,8 +242,11 @@ def table(args):
 
 
 def main():
+    import expansion
+
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
+    expansion.add_parser(sub)
     r = sub.add_parser("run")
     r.add_argument("name")
     r.add_argument("--split", choices=["dev", "holdout", "all"], default="dev")
@@ -258,7 +263,10 @@ def main():
     extra = argv[argv.index("--") + 1:] if "--" in argv else []
     args = parser.parse_args(argv[: argv.index("--")] if "--" in argv else argv)
     args.extra = extra
-    {"run": run, "table": table}[args.command](args)
+    if args.command == "expand":
+        expansion.run(args, sys.modules[__name__])
+    else:
+        {"run": run, "table": table}[args.command](args)
 
 
 if __name__ == "__main__":

@@ -46,3 +46,25 @@ import Testing
         #expect(rect(row.ax?.caret ?? []) == CGRect(x: 1, y: 2, width: 3, height: 4))
     }
 }
+
+@Suite struct ExpansionGradeTests {
+    @Test func oppositeAlwaysFailsDespiteSurfaceOverlap() {
+        let incorrect = ExpansionGrade(intent: true, context: true, tone: true, grounded: true, opposite: true, similarity: 1)
+        #expect(incorrect.score == 0)
+        let perfect = ExpansionGrade(intent: true, context: true, tone: true, grounded: true, opposite: false, similarity: 1)
+        #expect(perfect.score == 100)
+        #expect(ExpansionGrade.dice("캐시를 지워 줘!", "캐시를 지워줘.") == 1)
+        #expect(ExpansionGrade.dice("아아아", "아아") == 2.0 / 3.0)
+        #expect(ExpansionGrade.dice("", "알겠어") == 0)
+    }
+
+    @Test func privateExpansionFlagsAreIsolated() throws {
+        let privateOptions = try Options.parse(["--expand-private", "--set", "local.jsonl", "--verify-model", "judge.gguf"])
+        #expect(privateOptions.privateExpansion)
+        #expect(!privateOptions.expansionPromptsOnly)
+        #expect(privateOptions.engine == .expansion)
+        let standard = try Options.parse(["--set", "sample.jsonl"])
+        #expect(!standard.privateExpansion)
+        #expect(standard.engine == EngineConfig())
+    }
+}

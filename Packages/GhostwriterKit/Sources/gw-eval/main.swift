@@ -85,6 +85,9 @@ func decodeLines<Value: Decodable>(_ type: Value.Type, from url: URL) throws -> 
 
 func loadRows(from url: URL, limit: Int?) throws -> [Row] {
     let rows = try decodeLines(Row.self, from: url)
+    guard !rows.contains(where: { $0.source == "local-only" }) else {
+        throw UsageError("local-only reactions require --expand-private")
+    }
     return limit.map { Array(rows.prefix($0)) } ?? rows
 }
 
@@ -378,6 +381,7 @@ do {
         try await download(id)
     } else if let set = options.set {
         switch options.task {
+        case .expand: try await evaluateExpansion(options, set: set)
         case .evaluate: try await evaluate(options, set: set)
         case .bench: try await bench(options, set: set)
         case .decodeCurve: try await measureDecodeCurve(options, set: set)
