@@ -105,3 +105,41 @@ AI 대화에는 코드 편집기, 폐기된 제안, 긴 조사 기록과 인용�
 입력에 담기지 않은 의도를 복원하기 어려울 수 있습니다. 공개 세트와 따로 해석합니다.
 파일은 저장소 밖 `~/gw-ft/expand/private/`에만 두며 이미 있으면 덮어쓰지 않습니다.
 생성과 판정 모두 로컬 GGUF만 사용하고, 출력은 집계 점수로 제한합니다. 공개용 파일이나 사람 검토용 샘플에는 포함하지 않습니다.
+
+### 재현 방법
+
+프로젝트 루트에서 한 번에 한 실험만 실행합니다. 시작 전 `memory_pressure` 여유가 25% 이상인지 확인하고
+실행 중 10% 아래로 내려가면 일시 정지합니다. [모델 파일 목록](results/expand/models.json)에 다운로드 버전과 SHA-256이 있습니다.
+
+```sh
+# 공개 dev. 로컬 생성과 클라우드 판정을 분리할 수도 있습니다.
+python3 eval/scripts/golden.py expand dev-local --model ~/gw-ft/expand/q4.gguf --stage generate
+python3 eval/scripts/golden.py expand dev-local --model ~/gw-ft/expand/q4.gguf --stage grade --judge-codex gpt-6.3-astra
+python3 eval/scripts/golden.py expand dev-cloud --codex gpt-6-luna --judge-codex gpt-6.3-astra
+python3 eval/scripts/golden.py expand dev-haiku --claude claude-haiku-5-5 --judge-codex gpt-6.3-astra
+
+# 공개 dev의 고정된 20건을 두 모델의 출력과 함께 expand-review.md에 씁니다.
+python3 eval/scripts/expansion_review.py dev-local dev-cloud
+
+# 비공개. 두 모델은 같은 프로세스에서 하나씩 로드합니다. 생성문과 원문은 출력하지 않습니다.
+python3 eval/scripts/golden.py expand personal --private --model ~/gw-ft/expand/q4.gguf --judge-model ~/gw-ft/expand/q8.gguf
+```
+
+공개 모델을 정한 뒤에만 새 실험 이름에 `--split holdout`을 지정해 한 번 실행합니다.
+`--limit`은 dev에서만 사용합니다. `--stage grade`는 생성 결과를 다시 쓰지 않고 같은 이름의 저장된 예측을 채점합니다.
+공개 실행은 합성 생성기로 재현되는 데이터만 입력받습니다. 클라우드 생성기는 해당 앱·반응에 맞춘 시스템 지침과 추린 화면 맥락만 받습니다.
+판정기는 최대 8건씩 받아 각 항목과 반대 의미 여부를 독립적으로 판정합니다.
+비공개 판정기는 같은 기준을 질문별로 나눠 각 답의 1과 0 토큰 중 확률이 높은 값을 택합니다.
+
+공개 결과는 `results/expand/<이름>.summary.json`과 `<이름>.json`에 저장됩니다.
+미리보기 지연은 입력 후 대기 450ms에 저장된 AX 요소 선별, 프롬프트 작성, 문장 생성 시간을 더한 값입니다.
+화면을 직접 읽는 시간과 그리는 시간은 포함하지 않습니다. p50과 p90은 표시된 건만 사용합니다.
+첫 요청은 모델 로드 직후 첫 행이고 로드 시간은 `loadMilliseconds`로 따로 기록합니다.
+클라우드 지연에는 매번 새 Codex 또는 Claude CLI를 시작하는 비용과 네트워크 시간이 들어갑니다.
+
+### 앱 상주 메모리
+
+`python3 eval/expand-probe/build.py`는 원래 앱의 진입점을 제외하고 별도 번들 ID로 Release 측정용 타깃을 빌드합니다.
+마지막 줄에 나온 실행 파일에 GGUF 경로를 인자로 넘깁니다. 설정·앱 상태·숨겨진 오버레이와 모델을 유지한 채
+공개 예문 하나를 생성한 후 프로세스 RSS를 읽습니다. `--cloud-client`는 요청이나 키체인 조회 없이 대기 중인 클라이언트만 잽니다.
+이 검사는 원본 앱을 실행하거나 사용자 입력을 보내지 않습니다. `gw-eval`의 RSS 및 외부 CLI의 최대 RSS와 구분합니다.

@@ -34,23 +34,38 @@ class ExpansionTests(unittest.TestCase):
         self.assertEqual(expansion.score(row, "다시 돌려줘", passed)["score"], 100)
         self.assertAlmostEqual(expansion.dice("아아아", "아아"), 2/3)
 
+    def test_public_cli_rejects_substituted_text_before_launch(self):
+        parser = argparse.ArgumentParser()
+        expansion.add_parser(parser.add_subparsers())
+        for flag in ("--codex", "--claude"):
+            args = parser.parse_args(["expand", "test", flag, "remote", "--stage", "generate"])
+            args.extra = []
+            rows = expansion.public_rows()
+            rows[0]["before"] = "합성 세트에 없는 값"
+            changed = "\n".join(json.dumps(row) for row in rows)
+            with patch.object(Path, "read_text", return_value=changed), patch.object(expansion, "timed_cli") as cli:
+                with self.assertRaisesRegex(SystemExit, "synthetic expansion set"):
+                    expansion.run(args, golden)
+                cli.assert_not_called()
+
     def test_private_never_calls_public_code(self):
         parser = argparse.ArgumentParser()
         expansion.add_parser(parser.add_subparsers())
         for flags in [
             ["--codex", "remote", "--judge-model", "judge"],
+            ["--claude", "remote", "--judge-model", "judge"],
             ["--model", "local", "--judge-codex", "remote"],
             ["--model", "local"],
         ]:
             args = parser.parse_args(["expand", "test", "--private"] + flags)
             args.extra = []
-            with self.assertRaises(SystemExit), patch.object(expansion, "codex") as remote:
+            with self.assertRaises(SystemExit), patch.object(expansion, "timed_cli") as remote:
                 expansion.run(args, golden)
             remote.assert_not_called()
         args = parser.parse_args(["expand", "test", "--private", "--model", "local", "--judge-model", "judge"])
         args.extra = []
         with patch.object(golden, "gw_eval_binary", return_value=Path("gw-eval")), \
-             patch.object(expansion, "public_rows") as public, patch.object(expansion, "codex") as remote, \
+             patch.object(expansion, "public_rows") as public, patch.object(expansion, "timed_cli") as remote, \
              patch.object(expansion.subprocess, "run") as run:
             expansion.run(args, golden)
         public.assert_not_called()

@@ -31,6 +31,7 @@ def add_parser(sub):
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--model", type=Path, help="local instruction GGUF")
     source.add_argument("--codex", help="public only, generate via this Codex CLI model")
+    source.add_argument("--claude", help="public only, generate via this Claude CLI model")
     judge = parser.add_mutually_exclusive_group()
     judge.add_argument("--judge-codex", help="public only, grade via this Codex CLI model")
     judge.add_argument("--judge-model", type=Path, help="private only, local instruction GGUF")
@@ -44,7 +45,7 @@ def validate(args):
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", args.name) or args.extra:
         raise SystemExit("Use a simple experiment name. Expansion takes no passthrough flags.")
     if args.private:
-        if args.codex or args.judge_codex or not args.model or not args.judge_model:
+        if args.codex or args.claude or args.judge_codex or not args.model or not args.judge_model:
             raise SystemExit("Private data requires --model and --judge-model. Cloud access is forbidden.")
         if args.split != "dev" or args.limit or args.stage != "both":
             raise SystemExit("Private data is a separate local-only set.")
@@ -70,26 +71,41 @@ def score(row, completion, grade):
             "score": round(points, 2) if completion and not grade["opposite"] else 0}
 
 
-def codex(model, prompt, schema=None):
-    # Only synthetic input on stdin. Run the logged-in CLI outside any repository with shell tools disabled.
+def public_cli():
+    # Run with synthetic data only, outside a checkout, with tools disabled.
     root = Path.home() / "gw-ft/expand/public-eval"
     root.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=root) as tmp:
+    return tempfile.TemporaryDirectory(dir=root)
+
+
+def timed_cli(command, prompt, tmp):
+    start = time.monotonic()
+    result = subprocess.run(["/usr/bin/time", "-l", *command], input=prompt, cwd=tmp, capture_output=True, text=True)
+    elapsed = (time.monotonic() - start) * 1000
+    if result.returncode:
+        raise SystemExit(result.stderr)
+    rss = int(re.search(r"(\d+)\s+maximum resident set size", result.stderr)[1])
+    return result.stdout.strip(), elapsed, rss
+
+
+def claude(model, query):
+    with public_cli() as tmp:
+        return timed_cli(["claude", "--print", "--model", model, "--tools", "", "--no-session-persistence",
+                          "--disable-slash-commands", "--strict-mcp-config", "--setting-sources", "",
+                          "--system-prompt", query["system"]], query["user"], tmp)
+
+
+def codex(model, prompt, schema=None):
+    with public_cli() as tmp:
         answer = Path(tmp) / "answer"
-        command = ["/usr/bin/time", "-l", "codex", "exec", "--ephemeral", "--ignore-user-config",
+        command = ["codex", "exec", "--ephemeral", "--ignore-user-config",
                    "--skip-git-repo-check", "-s", "read-only", "-m", model, "-c", 'model_reasoning_effort="low"',
                    "-c", "features.shell_tool=false", "-o", str(answer)]
         if schema:
             path = Path(tmp) / "schema.json"
             path.write_text(json.dumps(schema))
             command.extend(["--output-schema", str(path)])
-        start = time.monotonic()
-        result = subprocess.run(command + ["-"], input="Do not use tools, browse, or read files.\n" + prompt,
-                                cwd=tmp, capture_output=True, text=True)
-        elapsed = (time.monotonic() - start) * 1000
-        if result.returncode:
-            raise SystemExit(result.stderr)
-        rss = int(re.search(r"(\d+)\s+maximum resident set size", result.stderr)[1])
+        _, elapsed, rss = timed_cli(command + ["-"], "Do not use tools, browse, or read files.\n" + prompt, tmp)
         return answer.read_text().strip(), elapsed, rss
 
 
@@ -109,16 +125,19 @@ def generate(binary, args, rows, scratch):
     subset = scratch / "public.jsonl"
     raw = scratch / "replay.json"
     subset.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
-    cmd = [str(binary), "--expand-prompts" if args.codex else "--expand", "--set", str(subset), "--json", str(raw)]
+    cmd = [str(binary), "--expand" if args.model else "--expand-prompts", "--set", str(subset), "--json", str(raw)]
     if args.model:
         cmd.extend(["--model", str(args.model.expanduser())])
     subprocess.run(cmd, check=True)
     report = json.loads(raw.read_text())
-    if args.codex:
+    if not args.model:
         report["loadMilliseconds"] = 0
         for n, (row, item) in enumerate(zip(rows, report["rows"], strict=True), 1):
             query = item.pop("prompt")
-            value, elapsed, rss = codex(args.codex, query["system"] + "\n" + query["user"])
+            if args.codex:
+                value, elapsed, rss = codex(args.codex, query["system"] + "\n" + query["user"])
+            else:
+                value, elapsed, rss = claude(args.claude, query)
             item["completion"] = value if len(value.splitlines()) == 1 and value != row["before"].strip() else ""
             item["milliseconds"] += elapsed
             item["cliPeakBytes"] = rss
@@ -172,7 +191,8 @@ def run(args, golden):
     scratch.mkdir(parents=True, exist_ok=True)
     prediction = scratch / "predictions.json"
     info = {"name": args.name, "split": args.split, "golden": golden.file_hash(OUT),
-            "backend": "codex" if args.codex else "llama", "model": args.codex or args.model.name}
+            "backend": "llama" if args.model else "codex" if args.codex else "claude",
+            "model": args.codex or args.claude or args.model.name}
     if args.stage != "grade":
         if args.split == "holdout" and prediction.exists():
             raise SystemExit("Holdout predictions already exist. Use --stage grade for saved predictions.")
@@ -193,7 +213,7 @@ def run(args, golden):
     data = run | report | {"judge": args.judge_codex, "metrics": summary,
                            "firstPreview": first["milliseconds"] + pause if first["completion"] else None,
                            "residentBytes": golden.percentile([r["residentBytes"] for r in details], .5)}
-    if args.codex:
+    if not args.model:
         data["cliPeakBytes"] = max(r["cliPeakBytes"] for r in details)
     else:
         data["modelBytes"] = args.model.expanduser().stat().st_size
